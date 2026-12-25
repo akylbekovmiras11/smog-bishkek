@@ -1,5 +1,5 @@
 // Забирает показания датчиков Кыргызгидромета и пишет live.json и history.json.
-// Запуск: node smog-app/tools/fetch.mjs <папка>. Зависимостей нет, нужен Node 20 или новее.
+// Запуск: node tools/fetch.mjs <папка>. Зависимостей нет, нужен Node 22 или новее.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
