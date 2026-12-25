@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['tools/**', '.github/workflows/data.yml']
+    paths: ['tools/**', 'lib/hydromet.ts', '.github/workflows/data.yml']
 permissions:
   contents: write
 concurrency:
@@ -31,7 +31,7 @@ jobs:
             cd ../out && git checkout --orphan smog-data && git rm -rfq .
           fi
       - name: Забрать показания
-        run: node tools/fetch.mjs ../out
+        run: node tools/fetch.ts ../out
       - name: Сохранить
         run: |
           cd ../out

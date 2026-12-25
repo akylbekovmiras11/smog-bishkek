@@ -6,10 +6,9 @@ export const WHO_DAY = 15;        // мкг/м³, суточный ориент�
 export const PDK = 35;            // мкг/м³, норма, с которой сравнивает Гидромет
 export const FRESH_HOURS = 3;     // после этого срока совет не показываем
 export const IDS: DistrictId[] = ['len', 'per', 'sve', 'okt'];
-export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 export const HYDRO = 'https://www.meteo.kg/air-quality';
-// GitHub Actions каждые полчаса пишет показания в ветку smog-data. Если она недоступна, берём копию из public/data.
-const FEED = process.env.NEXT_PUBLIC_FEED_URL ?? 'https://raw.githubusercontent.com/akylbekovmiras11/smog-bishkek/smog-data/';
+// Свежие показания отдаёт наш сервер (/api/live). История и запасная копия лежат в ветке smog-data, последняя страховка — public/data.
+const FEED = 'https://raw.githubusercontent.com/akylbekovmiras11/smog-bishkek/smog-data/';
 
 // Сводки Гидромета: x — во сколько раз PM2.5 отличается от нормы, концентрация = x × 35.
 export const PERIODS: Record<string, Period> = {
@@ -41,12 +40,16 @@ export function set(patch: Partial<Prefs>) {
 }
 export const useSmog = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, () => state, () => initial);
 
-async function pull<T>(name: string): Promise<T | null> {
-  for (const base of [FEED, `${BASE}/data/`]) try { const r = await fetch(base + name, { cache: 'no-cache' }); if (r.ok) return await r.json() as T; } catch { /* пробуем копию */ }
+async function pull<T>(urls: string[]): Promise<T | null> {
+  for (const url of urls) try { const r = await fetch(url, { cache: 'no-cache' }); if (r.ok) return await r.json() as T; } catch { /* пробуем следующий адрес */ }
   return null;
 }
 export async function refresh() {
-  const [live, history] = await Promise.all([pull<Live>('live.json'), pull<History>('history.json')]);
+  const [live, history] = await Promise.all([pull<Live>(['/api/live/', FEED + 'live.json', '/data/live.json']), pull<History>([FEED + 'history.json', '/data/history.json'])]);
+  if (live?.districts && history?.rows) {   // дописываем текущий час, если сборщик его ещё не сохранил
+    const t = new Date(Math.round(new Date(live.sensors[0].time).getTime() / 36e5) * 36e5).toISOString();
+    if (t > (history.rows.at(-1)?.[0] ?? '')) history.rows.push([t, ...history.ids.map(id => live.districts[id]?.pm ?? null)]);
+  }
   emit({ ready: true, ...(live?.districts && (!state.live || live.fetched >= state.live.fetched) ? { live } : {}), ...(history?.rows ? { history } : {}) });
 }
 let started = false;

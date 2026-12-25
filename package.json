@@ -2,11 +2,12 @@
   "name": "smog-bishkek",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "data": "node tools/fetch.mjs public/data"
+    "start": "next start",
+    "data": "node tools/fetch.ts public/data"
   },
   "dependencies": {
     "next": "^16.5.3",
