@@ -8,6 +8,9 @@ import './globals.css';
 const text = Manrope({ subsets: ['latin', 'cyrillic', 'cyrillic-ext'], variable: '--text' });
 const mono = IBM_Plex_Mono({ subsets: ['latin', 'cyrillic'], weight: ['400', '500'], variable: '--mono' });
 
+// Галочка Enforce HTTPS в GitHub Pages делает то же на стороне сервера. Локально (localhost) перехода нет.
+const HTTPS = "if(location.protocol==='http:'&&location.hostname.endsWith('smogbishkek.info'))location.replace('https:'+location.href.slice(5))";
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL ?? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'smog-bishkek.vercel.app'}`),
   title: { default: 'Смог Бишкека', template: '%s · Смог Бишкека' },
@@ -19,6 +22,7 @@ export const viewport: Viewport = { themeColor: '#080b10', colorScheme: 'dark' }
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ru" data-scroll-behavior="smooth" className={`${text.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: HTTPS }} /></head>
       <body><Start /><Header /><main id="top">{children}</main><Footer /></body>
     </html>
   );
