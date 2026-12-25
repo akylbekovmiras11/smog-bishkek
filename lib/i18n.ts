@@ -1,9 +1,10 @@
-// Все тексты сайта. RU — основной язык, KY должен содержать те же ключи: за этим следит TypeScript.
+// Все тексты сайта. RU — основной язык, KY и EN должны содержать те же ключи: за этим следит TypeScript.
 import type { DistrictId, Lang } from './types';
 
 export const NAMES: Record<Lang, Record<DistrictId, string>> = {
   ru: { len: 'Ленинский', per: 'Первомайский', sve: 'Свердловский', okt: 'Октябрьский' },
-  ky: { len: 'Ленин', per: 'Биринчи май', sve: 'Свердлов', okt: 'Октябрь' }
+  ky: { len: 'Ленин', per: 'Биринчи май', sve: 'Свердлов', okt: 'Октябрь' },
+  en: { len: 'Leninsky', per: 'Pervomaysky', sve: 'Sverdlovsky', okt: 'Oktyabrsky' }
 };
 
 interface Strings {
@@ -68,6 +69,31 @@ export const S: Record<Lang, Strings> = {
     noHist: 'Бул мезгил үчүн азырынча маалымат жок. Көрсөткүчтөр чогулганда график пайда болот.', since: d => `Сайттагы тарых ${d} башталган. Саат сайын толукталат.`, hours: { 24: '24 саат', 168: '7 күн', 720: '30 күн' }, who: 'ДССУ, 15',
     msg: (n, d, pm, p, h, pe, w, t) => `Кутман таң${n ? ', ' + n : ''}!\n\n${d}, азыркы аба:\nPM2.5: ${pm} мкг/м³\nДССУнун суткалык чегинен: ${p}%\n\n${h}.\nДене тарбия: ${pe}\nТерезелер: ${w}\n\nКыргызгидрометтин датчиктери, ${t}`, msgNo: 'Бул район боюнча жаңы көрсөткүч жок.', copy: 'Билдирүүнү көчүрүү', copied: 'Көчүрүлдү', copyBad: 'Болбой калды. Текстти белгилеп, кол менен көчүрүңүз.',
     fxOn: 'Эффекттер: күйүк', fxOff: 'Эффекттер: өчүк', loading: 'Шаар жүктөлүүдө', noGl: 'Бул түзмөктө 3D иштебейт. Ошол эле чектер менен жалпак карта көрсөтүлөт.', of: 'ДССУнун чегинен', leg: ['маалымат азыр келип жатат', 'маалыматка 3 сааттан ашты', 'өлчөөлөр аз', 'булак туташкан эмес']
+  },
+  en: {
+    unit: 'µg/m³', district: n => `${n} district`, noData: 'No data', stale: 'Data is out of date',
+    st: ['Within the WHO guideline', 'Above the WHO guideline', 'Unhealthy for sensitive people', 'Unhealthy for everyone', 'Very unhealthy for everyone', 'Extremely dangerous for everyone'],
+    stShort: ['Clean', 'Acceptable', 'Take care', 'Unhealthy', 'Very unhealthy', 'Extremely dangerous'],
+    live: 'Now', sens: (n, a, b) => `${n}, from ${a} to ${b} µg/m³`, own: 'My reading', src0: 'Kyrgyzhydromet', type: { week: 'weekly average', moment: 'morning reading', day: 'one-off bulletin' },
+    heroPm: n => n === 4 ? 'PM2.5, average of the four districts' : `PM2.5, data available for ${n} of 4 districts`,
+    ago: m => m < 60 ? `${m} min ago` : m < 2880 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} days ago`,
+    calc: (pm, p) => `${pm} ÷ 15 × 100% = ${p}%`,
+    mean: (n, p) => p < 100 ? `The air in this district is cleaner than the WHO daily guideline: ${p}% of it.` : p === 100 ? 'The concentration equals the WHO daily guideline.' : `The concentration is ${n} times the WHO daily guideline.`,
+    adviceHead: ['A normal day: fine to walk and air the rooms', 'Fine to walk, but notice how you feel', 'Walk less and take it easy', 'Move sport indoors and keep windows closed', 'Stay indoors', 'Do not go out unless you really must'],
+    adviceNone: 'Not enough recent data for reliable advice',
+    adviceNoneSub: 'The sensors have not sent fresh readings. You can enter your own.',
+    light: { g: 'Yes', o: 'With care', r: 'Better not', x: 'No, dangerous' },
+    walk: ['Walk as usual.', 'Walking is fine. People with asthma or heart disease should notice how they feel.', 'A short walk is acceptable, but cut long ones. Children, older people and pregnant women should spend less time outside.', 'Put off long walks. Go out briefly and only when you need to.', 'Postpone your walk. If you have to go out, a tightly fitting N95 or FFP2 respirator helps.', 'Cancel it. If you must go out, wear a tightly fitting respirator. For this level Kyrgyzhydromet names class N99 or N100.'],
+    pe: ['Outdoor PE goes ahead as usual.', 'PE can go ahead. Let sensitive children take a rest.', 'A short lesson with light activity and frequent breaks. Children with asthma are better off indoors.', 'Move the lesson to the gym.', 'Indoors only, and only light activity if the gym air is no cleaner than outside.', 'Cancel outdoor PE and keep only light activity in the gym. On the Kyrgyzhydromet scale, school classes may be cancelled at this level.'],
+    win: ['Air the rooms as usual.', 'Airing is fine. Choose the hours when the reading is lower.', 'Air the rooms briefly, and only when the reading has dropped.', 'Keep windows closed and check the reading later.', 'Close the windows. If you have an air purifier with a HEPA filter, turn it on.', 'Close the windows tightly and turn on an air purifier. Do not block the chimney or vents of a stove or gas appliance.'],
+    validArc: d => `This is what to do in air like that of ${d}. There is no recent district data for advice today.`,
+    validLive: (d, t) => `Based on Kyrgyzhydromet sensors, reading at ${d}. Advice valid until ${t}`, validOwn: t => `Advice based on your reading, valid until ${t}`,
+    stat: { LIVE: n => `Working, sensors: ${n}`, DELAYED: 'Data is delayed', LIMITED: 'Can be entered by hand', OFFLINE: 'Not connected', PLAN: 'Planned' },
+    src: { own: ['Your reading', 'You enter the number, time and source. It is stored only in your browser'], hydro: ['Kyrgyzhydromet', 'Sensors across the city, updated once an hour. The data is indicative and not part of official reporting'], move: ['MoveGreen', 'Citizen sensors. The organisation says its network has shrunk'], city: ['CityAir and the City Hall', '18 stations are planned. No installation dates have been announced'] },
+    saved: n => `Reading saved: ${n} district`, errPm: 'Enter a number from 0 to 1000.', errTime: 'The time cannot be in the future.', errSrc: 'Say where the number comes from.',
+    noHist: 'No data for this period yet. The chart will appear once readings build up.', since: d => `The history on this site starts on ${d}. It grows every hour.`, hours: { 24: '24 hours', 168: '7 days', 720: '30 days' }, who: 'WHO, 15',
+    msg: (n, d, pm, p, h, pe, w, t) => `Good morning${n ? ', ' + n : ''}!\n\n${d}, air right now:\nPM2.5: ${pm} µg/m³\nOf the WHO daily guideline: ${p}%\n\n${h}.\nPE: ${pe}\nWindows: ${w}\n\nKyrgyzhydromet sensors, ${t}`, msgNo: 'No recent readings for this district.', copy: 'Copy the message', copied: 'Copied', copyBad: 'That did not work. Select the text and copy it by hand.',
+    fxOn: 'Effects: on', fxOff: 'Effects: off', loading: 'Loading the city', noGl: '3D is not available on this device. Showing a flat map with the same boundaries.', of: 'of the WHO guideline', leg: ['data is arriving now', 'data is delayed', 'few readings', 'source not connected']
   }
 };
 
@@ -162,7 +188,10 @@ const ru = {
   rl: 'Повернуть влево',
   rr: 'Повернуть вправо',
   north: 'Вид сверху, север вверху',
-  whoLine: 'Суточный ориентир ВОЗ, 15 мкг/м³'
+  whoLine: 'Суточный ориентир ВОЗ, 15 мкг/м³',
+  nfH: 'Такой страницы нет',
+  nfP: 'Возможно, адрес изменился.',
+  nfB: 'На главную'
 };
 export type Key = keyof typeof ru;
 export const UI: Record<Lang, Record<Key, string>> = { ru, ky: {
@@ -212,5 +241,45 @@ export const UI: Record<Lang, Record<Key, string>> = { ru, ky: {
   rl: 'Солго буруу',
   rr: 'Оңго буруу',
   north: 'Жогорудан көрүнүш, түндүк жогоруда',
-  whoLine: 'ДССУнун суткалык чеги, 15 мкг/м³'
+  whoLine: 'ДССУнун суткалык чеги, 15 мкг/м³',
+  nfH: 'Мындай барак жок',
+  nfP: 'Дареги өзгөргөн болушу мүмкүн.',
+  nfB: 'Башкы бетке'
+}, en: {
+  brand: 'Bishkek Smog', nMap: 'Map', nAdv: 'What to do', nHist: 'History', nSch: 'For schools', nData: 'Data',
+  h1: 'Bishkek Smog', lead: 'We show what the city is breathing. And\u00a0what\u00a0to\u00a0do about it.', open: 'Open the 3D map',
+  mPct: 'Of the WHO daily guideline', mSt: 'Air condition', mUp: 'Last update',
+  mapH: 'What each district is breathing', mapP: 'The taller the district, the more PM2.5. Each line on its side marks one more WHO daily guideline.',
+  scen: 'What to show', pSens: 'Sensors', pTime: 'Updated', pSrc: 'Source', toAdv: 'What to do', gis: 'Open in 2GIS',
+  hint: 'Drag to rotate, tap a district or a sensor',
+  aH: 'What to do today?', aWalk: 'Walks', aPe: 'Outdoor PE', aWin: 'Windows',
+  co: 'If you heat with a stove or gas, never block the chimney or vents. Carbon monoxide has no smell and can kill.',
+  med: 'This is general guidance, not medical advice. The thresholds are usually meant for an average over several hours, so a single reading gives an approximate answer. Sources for schools:',
+  s1: 'Washington State Department of Health', s2: 'AirNow, USA', s3: 'WHO guidelines', s4: 'Kyrgyzhydromet scale',
+  pmH: '300% means three times the WHO guideline', pmP: 'PM2.5 are tiny particles that reach deep into the lungs. WHO advises a 24-hour average of no more than 15 µg/m³. The site compares every district with this number.',
+  mixH: 'These are different measures',
+  x1: 'PM2.5 concentration', x1p: 'How many micrograms of particles there are in a cubic metre of air.',
+  x2: 'Percent of the WHO guideline', x2p: 'The concentration divided by 15. This is our own calculation, not an official category.',
+  x3: 'AQI', x3p: 'A separate index from 0 to 500. It is not the same as our percentage, and the site does not calculate it.',
+  x4: 'A single reading and a daily average', x4p: 'The WHO guideline is for a 24-hour average. A single reading shows only the current moment.',
+  histH: 'How the air has changed', histP: 'Hourly PM2.5 by district, µg/m³. Hover over the chart or tap it to see exact values.',
+  hH: 'Kyrgyzhydromet bulletins since October', hP: 'PM2.5 in µg/m³. Kyrgyzhydromet reports how many times the limit was exceeded; we multiplied that by the limit of 35 µg/m³. The October numbers are one-off readings and the later ones are weekly averages, so they cannot be compared exactly. Tap a date to see it on the map.',
+  sH: 'Safe air for schools', sP: 'Choose the school’s district. The site writes a ready morning message for parents and teachers.', sN: 'School name', fD: 'District',
+  sAuto: 'For now you send the message yourself. Automatic sending will come once we connect a Telegram bot.',
+  dH: 'How do we know what the city is breathing?', dP: 'The site checks the Kyrgyzhydromet sensors every half hour. A district’s number is the median of its sensors: half read lower, half read higher. So one broken sensor does not change the result.',
+  planZ: 'sensors working now', planN: 'stations planned', plan: 'These are the stations in the City Hall’s agreement with CityAir, reported on 9 December. They are only planned, so they are not on the map.',
+  warn: 'The number of available sensors is limited. The readings do not necessarily reflect air quality in every part of a district.',
+  fH: 'Enter your own reading', fP: 'Take a number from a sensor you trust. The map, percentage and advice update at once. The advice disappears after 3 hours.',
+  fPm: 'PM2.5, µg/m³', fT: 'Time of reading', fS: 'Source', fB: 'Show on the map', fC: 'Delete my readings',
+  foot: 'Bishkek Smog helps schools and families turn numbers into clear decisions. Next: a Telegram bot and the first schools.',
+  tech: 'Boundaries, streets and buildings: © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. Terrain: Terrain Tiles (Mapzen, SRTM). Boundaries may differ from the official ones after the 2025 reform.',
+  haze: 'The haze is an illustration of the data, not a picture of the atmosphere. Boundaries come from OpenStreetMap; building heights are exaggerated.',
+  nAbout: 'About', tHistory: 'History',
+  aboutH: 'A city you can see through the smog', aboutP: 'The site turns sensor readings into an answer to a simple question: what should I do today? It is made for schools, parents and everyone who lives in Bishkek.',
+  ab1: 'How we calculate', ab1p: 'Every half hour the site takes fresh readings from the Kyrgyzhydromet sensors. For each district we take the median of its sensors and divide it by 15 µg/m³, the WHO daily guideline.',
+  ab2: 'What the site cannot do', ab2p: 'The sensors are indicative and are not on every street. A sensor shows the last hour, while the WHO guideline is for a daily average. The advice does not replace a doctor.',
+  ab3: 'What is next', ab3p: 'Morning messages through a Telegram bot, the first schools, and new sources once the CityAir city network starts working.',
+  menu: 'Sections', district: 'District', skip: 'Skip to content', schoolPh: 'School No. 5', srcPh: 'IQAir, Tokombaev St', period: 'Period',
+  chartL: 'PM2.5 chart by district', mapL: '3D map of Bishkek districts', zin: 'Zoom in', zout: 'Zoom out', rl: 'Rotate left', rr: 'Rotate right', north: 'Top view, north up',
+  whoLine: 'WHO daily guideline, 15 µg/m³', nfH: 'There is no such page', nfP: 'The address may have changed.', nfB: 'Go to the home page'
 } };

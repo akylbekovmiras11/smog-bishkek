@@ -1,14 +1,13 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { IDS, percent, set, WHO_DAY } from '@/lib/store';
-import { num, stamp } from '@/lib/format';
 import type { DistrictId } from '@/lib/types';
 import { tone, useT } from './ui';
 
 const LINES: Record<DistrictId, string> = { len: '#6fb7ff', per: '#f4c95d', sve: '#ff8a7a', okt: '#7fd8b4' }, H = 36e5;
 
 export default function HistoryChart() {
-  const { s, L, u, name } = useT(), box = useRef<HTMLDivElement>(null), [W, setW] = useState(0), [hot, setHot] = useState<number | null>(null);
+  const { s, L, u, name, num, stamp } = useT(), box = useRef<HTMLDivElement>(null), [W, setW] = useState(0), [hot, setHot] = useState<number | null>(null);
   useEffect(() => { const ro = new ResizeObserver(([e]) => setW(e.contentRect.width)); ro.observe(box.current!); return () => ro.disconnect(); }, []);
   const h = s.history, all = (h?.rows ?? []).map(r => ({ t: new Date(r[0]).getTime(), v: Object.fromEntries((h?.ids ?? []).map((id, i) => [id, r[i + 1]])) as Record<DistrictId, number | null> }));
   const t1 = all.at(-1)?.t ?? 0, rows = all.filter(r => r.t > t1 - s.range * H), ids = IDS.filter(i => !s.off.includes(i)), empty = rows.length < 2, small = W < 600;

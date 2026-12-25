@@ -1,6 +1,5 @@
 'use client';
 import { band, css, FRESH_HOURS, HYDRO, LIGHT, reading } from '@/lib/store';
-import { hm } from '@/lib/format';
 import { Districts, GRAY, Out, tone, useT } from './ui';
 
 const ICONS = {
@@ -11,7 +10,7 @@ const ICONS = {
 const TONE = { g: 'var(--grn)', o: 'var(--org)', r: '#ff6a66', x: '#ff6a66' };
 
 export default function Advice() {
-  const { s, L, u } = useT(), r = reading(s, s.sel), ok = !!r && (r.fresh || !!r.period), b = ok ? band(r.pm) : 0, l = LIGHT[b] as 'g' | 'o' | 'r';
+  const { s, L, u, hm } = useT(), r = reading(s, s.sel), ok = !!r && (r.fresh || !!r.period), b = ok ? band(r.pm) : 0, l = LIGHT[b] as 'g' | 'o' | 'r';
   const until = r?.time ? hm(new Date(r.time).getTime() + FRESH_HOURS * 36e5) : '';
   const valid = !ok ? L.adviceNoneSub : r.period ? L.validArc(r.period[s.lang]) : r.live ? L.validLive(hm(r.time!), until) : L.validOwn(until);
   return (

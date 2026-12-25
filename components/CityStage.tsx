@@ -3,7 +3,6 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NAMES } from '@/lib/i18n';
 import { band, BASE, city, color, css, feed, IDS, percent, PERIODS, reading, set, useSmog } from '@/lib/store';
-import { hm, num, when } from '@/lib/format';
 import type { CityScene, ScenePoint } from '@/lib/scene';
 import type { DistrictId, Geo, SceneData } from '@/lib/types';
 import DistrictPanel from './DistrictPanel';
@@ -13,7 +12,7 @@ interface Tip { id: DistrictId; x: number; y: number; s: ScenePoint | null }
 
 /** Первый экран и 3D-карта: одна сцена, камера летит от города к карте вместе с прокруткой. */
 export default function CityStage() {
-  const { s, L, u, name } = useT(), router = useRouter();
+  const { s, L, u, name, hm, num, when, place } = useT(), router = useRouter();
   const pin = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), panel = useRef<HTMLElement>(null), intro = useRef<HTMLDivElement>(null), hero = useRef<HTMLDivElement>(null), needle = useRef<SVGSVGElement>(null);
   const labels = useRef<Partial<Record<DistrictId, HTMLButtonElement | null>>>({}), scene = useRef<CityScene | null>(null);
   const [geo, setGeo] = useState<Geo | null>(null), [ok, setOk] = useState(false), [flat, setFlat] = useState(false), [load, setLoad] = useState(8), [onMap, setOnMap] = useState(false), [tip, setTip] = useState<Tip | null>(null), [ph, setPh] = useState(330), top = useRef(false);
@@ -24,6 +23,9 @@ export default function CityStage() {
     if (innerWidth > 860) { scene.current?.pan(-170, 52); return; }
     const head = 114 + (intro.current?.offsetHeight ?? 0); scene.current?.pan(0, (head + innerHeight - h - 60) / 2 - innerHeight / 2);
   }, []);
+
+  // Панель меняет высоту, когда приходят данные или шрифт: кнопки над ней должны сдвинуться
+  useEffect(() => { const o = new ResizeObserver(layout); if (panel.current) o.observe(panel.current); return () => o.disconnect(); }, [layout]);
 
   // Прокрутка управляет камерой
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function CityStage() {
             <div><dt>{L.heroPm(c ? c.n : 4)}</dt><dd><b><Count to={c?.pm ?? null} /></b> <span>{L.unit}</span></dd></div>
             <div><dt>{u.mPct}</dt><dd><b><Count to={c ? percent(c.pm) : null} suffix="%" /></b></dd></div>
             <div><dt>{u.mSt}</dt><dd className="txt">{!s.ready ? '…' : c ? c.fresh || c.period ? L.st[band(c.pm)] : L.stale : L.noData}</dd></div>
-            <div><dt>{u.mUp}</dt><dd className="txt">{s.ready ? when(c, s.lang, s.now) : '…'}</dd></div>
+            <div><dt>{u.mUp}</dt><dd className="txt">{s.ready ? when(c, s.now) : '…'}</dd></div>
           </dl>
         </div>
 
@@ -92,7 +94,7 @@ export default function CityStage() {
           <div className="intro" ref={intro}><h2>{u.mapH}</h2><p>{u.mapP}</p></div>
           <div id="labels" hidden={flat}>{IDS.map(id => { const r = reading(s, id); return <button key={id} className="lb" type="button" tabIndex={-1} ref={e => { labels.current[id] = e; }} style={tone(css(r))} onClick={() => pick(id)}><span>{NAMES[s.lang][id]}</span><b>{r ? `${percent(r.pm)}%` : '–'}</b></button>; })}</div>
           {tip && <div id="tip" style={{ ...tone(css(tip.s ?? tr)), left: Math.max(12, Math.min(tip.x + 18, innerWidth - 312)), top: tip.y + 18 }}>
-            {tip.s ? <>{tip.s.name}<br /><b>{num(tip.s.pm)} {L.unit}</b><br />{percent(tip.s.pm)}% {L.of}, {hm(tip.s.time)}</>
+            {tip.s ? <>{place(tip.s.name)}<br /><b>{num(tip.s.pm)} {L.unit}</b><br />{percent(tip.s.pm)}% {L.of}, {hm(tip.s.time)}</>
               : <>{name(tip.id)}<br /><b>{tr ? `${percent(tr.pm)}%` : '–'}</b><br />{tr ? <>PM2.5: {num(tr.pm)} {L.unit}<br />{L.stShort[band(tr.pm)]}</> : L.noData}</>}</div>}
           <div className="tools" hidden={flat}>
             <button type="button" aria-label={u.zin} onClick={() => scene.current?.zoom(.8)}>+</button><button type="button" aria-label={u.zout} onClick={() => scene.current?.zoom(1.25)}>−</button>

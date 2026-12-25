@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { city, set } from '@/lib/store';
+import { city, LANGS, set } from '@/lib/store';
 import type { Key } from '@/lib/i18n';
 import { useT } from './ui';
 
@@ -17,7 +17,7 @@ export default function Header() {
       <Link className="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 24 11 9l5 8 4-6 10 13z" /><path className="hz" d="M1 20h17M8 25h23M4 29h14" /></svg><span>{u.brand}</span></Link>
       <nav id="nav" aria-label={u.menu}>{NAV.map(([href, k]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>{u[k]}</Link>)}</nav>
       <Link className="tag" data-k={kind} href="/sources" style={{ visibility: s.ready ? 'visible' : 'hidden' }}>{kind}</Link>
-      <div className="lang" role="group" aria-label="Язык · Тил">{(['ru', 'ky'] as const).map(l => <button key={l} type="button" aria-pressed={s.lang === l} onClick={() => set({ lang: l })}>{l === 'ru' ? 'RU' : 'KG'}</button>)}</div>
+      <div className="lang" role="group" aria-label="Язык · Тил · Language">{LANGS.map(l => <button key={l} type="button" aria-pressed={s.lang === l} onClick={() => set({ lang: l })}>{l === 'ky' ? 'KG' : l.toUpperCase()}</button>)}</div>
     </header>
   );
 }

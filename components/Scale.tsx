@@ -1,12 +1,11 @@
 'use client';
 import type { CSSProperties } from 'react';
 import { css, IDS, percent, reading, set, WHO_DAY } from '@/lib/store';
-import { num } from '@/lib/format';
 import type { Key } from '@/lib/i18n';
 import { useT } from './ui';
 
 export default function Scale() {
-  const { s, L, u, name } = useT(), all = IDS.map(id => ({ id, r: reading(s, id) })), r = reading(s, s.sel);
+  const { s, L, u, name, num } = useT(), all = IDS.map(id => ({ id, r: reading(s, id) })), r = reading(s, s.sel);
   const max = Math.max(100, ...all.map(a => a.r?.pm ?? 0)) * 1.04, pc = (v: number) => v / max * 100;
   return (
     <section id="pm"><div className="wrap">

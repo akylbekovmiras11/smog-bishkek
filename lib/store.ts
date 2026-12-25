@@ -14,10 +14,10 @@ const FEED = 'https://raw.githubusercontent.com/akylbekovmiras11/smog-bishkek/sm
 
 // Сводки Гидромета: x — во сколько раз PM2.5 отличается от нормы, концентрация = x × 35.
 export const PERIODS: Record<string, Period> = {
-  o29: { ru: '29 октября, 08:00', ky: '29-октябрь, 08:00', type: 'moment', x: { len: .67, per: .81, sve: 1.21, okt: .60 }, url: 'https://24.kg/article/opasnye-chasticy-v-vozduhe-kyrgyzgidromet-soobshil-o-prevyshenii-normy' },
-  o30: { ru: '30 октября', ky: '30-октябрь', type: 'day', x: { len: .34, per: .47, sve: .82, okt: .31 }, url: 'https://open.kg/news/political-news/133733-posle-vcherashnego-zagrjaznenija-vozduh-v-bishkeke-ochistilsja-dannye-kyrgyzgidrometa.html' },
-  d03: { ru: '27 ноября – 3 декабря', ky: '27-ноябрь – 3-декабрь', type: 'week', x: { len: 1.33, per: 1.68, sve: 1.84, okt: 1.33 }, url: 'https://caravan-info.kg/ru/ecology/720608-bishkek-vozglavil-mirovoy-reyting-gorodov-s-samym-zagryaznennym-vozduhom-index-aqi-dostig-521.html' },
-  d17: { ru: '11–17 декабря', ky: '11–17-декабрь', type: 'week', x: { len: 3.4, per: 3.91, sve: 4.2, okt: 3.31 }, url: 'https://24.kg/article/v-bishkeke-koncentraciya-chastic-pm25-prevysila-normu-v-42-raza' },
+  o29: { ru: '29 октября, 08:00', ky: '29-октябрь, 08:00', en: '29 October, 08:00', type: 'moment', x: { len: .67, per: .81, sve: 1.21, okt: .60 }, url: 'https://24.kg/article/opasnye-chasticy-v-vozduhe-kyrgyzgidromet-soobshil-o-prevyshenii-normy' },
+  o30: { ru: '30 октября', ky: '30-октябрь', en: '30 October', type: 'day', x: { len: .34, per: .47, sve: .82, okt: .31 }, url: 'https://open.kg/news/political-news/133733-posle-vcherashnego-zagrjaznenija-vozduh-v-bishkeke-ochistilsja-dannye-kyrgyzgidrometa.html' },
+  d03: { ru: '27 ноября – 3 декабря', ky: '27-ноябрь – 3-декабрь', en: '27 November – 3 December', type: 'week', x: { len: 1.33, per: 1.68, sve: 1.84, okt: 1.33 }, url: 'https://caravan-info.kg/ru/ecology/720608-bishkek-vozglavil-mirovoy-reyting-gorodov-s-samym-zagryaznennym-vozduhom-index-aqi-dostig-521.html' },
+  d17: { ru: '11–17 декабря', ky: '11–17-декабрь', en: '11–17 December', type: 'week', x: { len: 3.4, per: 3.91, sve: 4.2, okt: 3.31 }, url: 'https://24.kg/article/v-bishkeke-koncentraciya-chastic-pm25-prevysila-normu-v-42-raza' },
 };
 export const SOURCES = [
   { id: 'hydro', status: 'LIVE', url: HYDRO },
@@ -30,6 +30,7 @@ export const SOURCES = [
 export interface Prefs { mode: string; sel: DistrictId; lang: Lang; fx: boolean; own: Partial<Record<DistrictId, Own>>; school: string; range: number; off: DistrictId[] }
 export interface State extends Prefs { ready: boolean; live: Live | null; history: History | null; now: number }
 
+export const LANGS: Lang[] = ['ru', 'ky', 'en'];
 const KEY = 'smog-bishkek-v3', PREFS = ['mode', 'sel', 'lang', 'fx', 'own', 'school', 'range', 'off'] as const;
 const initial: State = { mode: 'live', sel: 'sve', lang: 'ru', fx: true, own: {}, school: '', range: 24, off: [], ready: false, live: null, history: null, now: 0 };
 let state = initial;
@@ -59,9 +60,12 @@ export function start() {
   if (started) return; started = true;
   let p: Partial<Prefs> = {};
   try { p = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Prefs>; } catch { /* нет сохранений */ }
+  const ask = new URLSearchParams(location.search).get('lang') as Lang | null;   // ссылка вида ?lang=en открывает нужный язык
+  if (ask && LANGS.includes(ask)) p.lang = ask; else if (p.lang && !LANGS.includes(p.lang)) delete p.lang;
   if (p.sel && !IDS.includes(p.sel)) delete p.sel;
   if (p.mode && p.mode !== 'live' && p.mode !== 'own' && !PERIODS[p.mode]) delete p.mode;
-  emit(p); void refresh();
+  if (ask) set(p); else emit(p);
+  void refresh();
   setInterval(() => emit({}), 6e4); setInterval(refresh, 3e5);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
 }

@@ -3,10 +3,10 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { NAMES, S, UI } from '@/lib/i18n';
 import { GRAY, css, IDS, reading, set, useSmog } from '@/lib/store';
-import { num } from '@/lib/format';
+import { fmt } from '@/lib/format';
 import type { DistrictId } from '@/lib/types';
 
-export function useT() { const s = useSmog(); return { s, L: S[s.lang], u: UI[s.lang], name: (id: DistrictId) => NAMES[s.lang][id] }; }
+export function useT() { const s = useSmog(); return { s, L: S[s.lang], u: UI[s.lang], name: (id: DistrictId) => NAMES[s.lang][id], ...fmt(s.lang) }; }
 export const tone = (c: string) => ({ '--c': c }) as CSSProperties;
 export const Out = ({ href, children, ...p }: { href: string; children: ReactNode; className?: string }) => <a href={href} target="_blank" rel="noopener" {...p}>{children}</a>;
 
@@ -19,7 +19,7 @@ export function Districts({ className, onPick }: { className: string; onPick?: (
 
 /** Число, которое плавно меняется при новых данных. */
 export function Count({ to, suffix = '' }: { to: number | null; suffix?: string }) {
-  const [v, setV] = useState(to), from = useRef(to ?? 0);
+  const { num } = useT(), [v, setV] = useState(to), from = useRef(to ?? 0);
   useEffect(() => {
     const a = from.current; from.current = to ?? 0;
     if (to === null || a === to || matchMedia('(prefers-reduced-motion:reduce)').matches) { setV(to); return; }
