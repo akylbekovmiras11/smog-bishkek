@@ -1,0 +1,35 @@
+1:"$Sreact.fragment"
+2:"/_next/static/chunks/0cb99go6-e6bx.js"
+3:"/_next/static/chunks/2l5u__nd39d42.js"
+4:I[23532,["$2","$3"],"default"]
+5:I[70119,["$2","$3"],"default"]
+6:I[39756,["$2","$3"],"default"]
+7:I[37457,["$2","$3"],"default"]
+8:"/_next/static/chunks/0swp74ocrkk11.js"
+9:I[47373,["$2","$3","$8"],"default"]
+a:I[56691,["$2","$3"],"default"]
+c:"/_next/static/chunks/0ri1sgo_mh8tm.js"
+d:I[85886,["$2","$3","$c"],"default"]
+e:I[26947,["$2","$3","$c"],"default"]
+f:I[10194,["$2","$3","$c"],"default"]
+10:I[97367,["$2","$3"],"OutletBoundary"]
+11:"$Sreact.suspense"
+13:"ViewportBoundary"
+14:I[97367,["$2","$3"],"$13"]
+16:"MetadataBoundary"
+17:I[97367,["$2","$3"],"$16"]
+19:I[68027,["$2","$3"],"default",1]
+:HL["/_next/static/chunks/11hyy8mty-y7f.css","style"]
+:HL["/_next/static/media/1162af63fcaf8ea1-s.p.42z9vm7u0i9n-.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/276a8f4fe816cb6b-s.p.2v2sz4qlut9s1.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/3fa4db8b844e05e3-s.p.0g4pmka8j2u20.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/73c8302d2fdfe340-s.p.30xqm3yldpj47.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/82450a180bcad83c-s.p.0p-wng2nn8o-p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/9f5be66613d9c872-s.p.27korwsf9c79u.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/ffc7b595a48b6846-s.p.3q9gh2jvntrwt.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+b:[["children",{"s":"__PAGE__","h":512,"d":{"r":["$","$1","c",{"children":[[["$","$Ld",null,{}],["$","$Le",null,{}],["$","$Lf",null,{}]],[["$","script","script-0",{"src":"/_next/static/chunks/0ri1sgo_mh8tm.js","async":true,"nonce":"$undefined"}]],["$","$L10",null,{"children":["$","$11",null,{"name":"Next.MetadataOutlet","children":"$@12"}]}]]}],"p":false,"v":null}}]]
+0:{"P":null,"c":["",""],"q":"","i":false,"t":{"t":{"s":"","h":528,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/11hyy8mty-y7f.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}],["$","script","script-0",{"src":"/_next/static/chunks/0cb99go6-e6bx.js","async":true,"nonce":"$undefined"}],["$","script","script-1",{"src":"/_next/static/chunks/2l5u__nd39d42.js","async":true,"nonce":"$undefined"}]],["$","html",null,{"lang":"ru","data-scroll-behavior":"smooth","className":"SuJcJa_variable n6rB0G_variable","suppressHydrationWarning":true,"children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"if(location.protocol==='http:'&&location.hostname.endsWith('smogbishkek.info'))location.replace('https:'+location.href.slice(5))"}}]}],["$","body",null,{"children":[["$","$L4",null,{}],["$","$L5",null,{}],["$","main",null,{"id":"top","children":["$","$L6",null,{"parallelRouterKey":"children","error":"$undefined","errorStyles":"$undefined","errorScripts":"$undefined","template":["$","$L7",null,{}],"templateStyles":"$undefined","templateScripts":"$undefined","notFound":[["$","$L9",null,{}],[]],"forbidden":"$undefined","unauthorized":"$undefined"}]}],["$","$La",null,{}]]}]]}]]}],"p":false,"v":null},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[null,["$","$L14",null,{"children":"$L15"}],["$","$L17",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$11",null,{"name":"Next.Metadata","children":"$L18"}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":false,"v":null}},"m":"$undefined","G":["$19",[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/11hyy8mty-y7f.css","precedence":"next","crossOrigin":"$undefined","nonce":"$undefined"}]]],"S":true,"r":"$undefined","s":"$undefined","a":"$undefined","p":"$undefined","d":"$undefined","b":"V0kxMEfUWpFwRtOoI-ddV"}
+15:[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#080b10"}],["$","meta","3",{"name":"color-scheme","content":"dark"}]]
+1a:I[27201,["$2","$3"],"IconMark"]
+12:null
+18:[["$","title","0",{"children":"Смог Бишкека"}],["$","meta","1",{"name":"description","content":"Живая 3D-карта смога в четырёх районах Бишкека: PM2.5 с датчиков Кыргызгидромета, сравнение с ориентиром ВОЗ и совет, что делать сегодня."}],["$","meta","2",{"property":"og:title","content":"Смог Бишкека"}],["$","meta","3",{"property":"og:description","content":"Чем дышит город прямо сейчас. И что с этим делать."}],["$","meta","4",{"property":"og:locale","content":"ru_RU"}],["$","meta","5",{"property":"og:locale:alternate","content":"ky_KG"}],["$","meta","6",{"property":"og:locale:alternate","content":"en_GB"}],["$","meta","7",{"property":"og:type","content":"website"}],["$","meta","8",{"name":"twitter:card","content":"summary"}],["$","meta","9",{"name":"twitter:title","content":"Смог Бишкека"}],["$","meta","10",{"name":"twitter:description","content":"Чем дышит город прямо сейчас. И что с этим делать."}],["$","link","11",{"rel":"icon","href":"/icon.svg?icon.0oen_t2155ral.svg","sizes":"any","type":"image/svg+xml"}],["$","$L1a","12",{}]]
