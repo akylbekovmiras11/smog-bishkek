@@ -1,0 +1,15 @@
+export type Lang = 'ru' | 'ky';
+export type DistrictId = 'len' | 'per' | 'sve' | 'okt';
+export type Status = 'LIVE' | 'DELAYED' | 'LIMITED' | 'OFFLINE';
+export type RGB = [number, number, number];
+
+export interface Sensor { id: number; name: string; lat: number; lon: number; d: DistrictId; pm: number; pm10: number | null; time: string }
+export interface Live { fetched: string; source: string; districts: Partial<Record<DistrictId, { pm: number; n: number; min: number; max: number; time: string }>>; sensors: Sensor[] }
+export interface History { ids: DistrictId[]; rows: [string, ...(number | null)[]][] }
+export interface Period { ru: string; ky: string; type: 'week' | 'moment' | 'day'; x: Record<DistrictId, number>; url: string }
+export interface Own { pm: number; time: string; source: string }
+/** Показатель района. Все разделы сайта получают его из store.reading(). */
+export interface Reading { pm: number; kind: Status; fresh: boolean; time: string | null; live?: { n: number; min: number; max: number }; period?: Period; source?: string }
+
+export interface Geo { origin: [number, number]; kx: number; ky: number; districts: { id: DistrictId; area: number; label: [number, number]; ll: [number, number]; rings: [number, number][][] }[] }
+export interface SceneData { districts: Geo; buildings: Record<DistrictId, number[]>; roads: Record<DistrictId, number[][]>; terrain: { x0: number; x1: number; y0: number; y1: number; w: number; h: number; e: number[] } }

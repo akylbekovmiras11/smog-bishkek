@@ -1,0 +1,40 @@
+# Каждые полчаса забирает показания датчиков Кыргызгидромета
+# и сохраняет их в отдельной ветке smog-data. Основная ветка не меняется.
+name: data
+on:
+  schedule:
+    - cron: '10,40 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/**', '.github/workflows/data.yml']
+permissions:
+  contents: write
+concurrency:
+  group: smog-data
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Открыть ветку с данными
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch --depth 1 origin smog-data; then
+            git worktree add -B smog-data ../out FETCH_HEAD
+          else
+            git worktree add --detach ../out
+            cd ../out && git checkout --orphan smog-data && git rm -rfq .
+          fi
+      - name: Забрать показания
+        run: node tools/fetch.mjs ../out
+      - name: Сохранить
+        run: |
+          cd ../out
+          echo '{ "git": { "deploymentEnabled": false } }' > vercel.json   # ветка с данными не должна запускать сборку сайта
+          git add live.json history.json vercel.json
+          git diff --cached --quiet || (git commit -qm "Показания датчиков" && git push origin HEAD:smog-data)
