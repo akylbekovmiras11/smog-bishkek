@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NAMES } from '@/lib/i18n';
-import { band, city, color, css, feed, IDS, percent, PERIODS, reading, set, useSmog } from '@/lib/store';
+import { band, BASE, city, color, css, feed, IDS, percent, PERIODS, reading, set, useSmog } from '@/lib/store';
 import { hm, num, when } from '@/lib/format';
 import type { CityScene, ScenePoint } from '@/lib/scene';
 import type { DistrictId, Geo, SceneData } from '@/lib/types';
@@ -38,7 +38,7 @@ export default function CityStage() {
   useEffect(() => {
     let dead = false, made: CityScene | null = null, io: IntersectionObserver | null = null;
     (async () => {
-      const get = async <T,>(n: string) => { const r = await fetch(`/data/${n}.json`); if (!r.ok) throw new Error(`${n}: ${r.status}`); const j = await r.json() as T; if (!dead) setLoad(v => v + 18); return j; };
+      const get = async <T,>(n: string) => { const r = await fetch(`${BASE}/data/${n}.json`); if (!r.ok) throw new Error(`${n}: ${r.status}`); const j = await r.json() as T; if (!dead) setLoad(v => v + 18); return j; };
       const [districts, buildings, roads, terrain, lib] = await Promise.all([get<Geo>('districts'), get<SceneData['buildings']>('buildings'), get<SceneData['roads']>('roads'), get<SceneData['terrain']>('terrain'), import('@/lib/scene')]);
       if (dead || !canvas.current || !pin.current) return; setGeo(districts);
       try {

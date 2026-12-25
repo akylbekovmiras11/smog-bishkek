@@ -6,8 +6,10 @@ export const WHO_DAY = 15;        // мкг/м³, суточный ориент�
 export const PDK = 35;            // мкг/м³, норма, с которой сравнивает Гидромет
 export const FRESH_HOURS = 3;     // после этого срока совет не показываем
 export const IDS: DistrictId[] = ['len', 'per', 'sve', 'okt'];
+export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 export const HYDRO = 'https://www.meteo.kg/air-quality';
-// Свежие показания отдаёт наш сервер (/api/live). История и запасная копия лежат в ветке smog-data, последняя страховка — public/data.
+// Показания и историю собирает GitHub Actions в ветку smog-data. Если сайт запущен с сервером, свежие числа берутся из /api/live.
+// Последняя страховка — копия в public/data.
 const FEED = 'https://raw.githubusercontent.com/akylbekovmiras11/smog-bishkek/smog-data/';
 
 // Сводки Гидромета: x — во сколько раз PM2.5 отличается от нормы, концентрация = x × 35.
@@ -45,7 +47,7 @@ async function pull<T>(urls: string[]): Promise<T | null> {
   return null;
 }
 export async function refresh() {
-  const [live, history] = await Promise.all([pull<Live>(['/api/live/', FEED + 'live.json', '/data/live.json']), pull<History>([FEED + 'history.json', '/data/history.json'])]);
+  const [live, history] = await Promise.all([pull<Live>([...(process.env.NEXT_PUBLIC_PAGES ? [] : [`${BASE}/api/live/`]), FEED + 'live.json', `${BASE}/data/live.json`]), pull<History>([FEED + 'history.json', `${BASE}/data/history.json`])]);
   if (live?.districts && history?.rows) {   // дописываем текущий час, если сборщик его ещё не сохранил
     const t = new Date(Math.round(new Date(live.sensors[0].time).getTime() / 36e5) * 36e5).toISOString();
     if (t > (history.rows.at(-1)?.[0] ?? '')) history.rows.push([t, ...history.ids.map(id => live.districts[id]?.pm ?? null)]);

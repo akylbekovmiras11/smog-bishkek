@@ -9,7 +9,7 @@ const text = Manrope({ subsets: ['latin', 'cyrillic', 'cyrillic-ext'], variable:
 const mono = IBM_Plex_Mono({ subsets: ['latin', 'cyrillic'], weight: ['400', '500'], variable: '--mono' });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'smog-bishkek.vercel.app'}`),
+  metadataBase: new URL(process.env.SITE_URL ?? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'smog-bishkek.vercel.app'}`),
   title: { default: 'Смог Бишкека', template: '%s · Смог Бишкека' },
   description: 'Живая 3D-карта смога в четырёх районах Бишкека: PM2.5 с датчиков Кыргызгидромета, сравнение с ориентиром ВОЗ и совет, что делать сегодня.',
   openGraph: { title: 'Смог Бишкека', description: 'Чем дышит город прямо сейчас. И что с этим делать.', type: 'website', locale: 'ru_RU', alternateLocale: 'ky_KG' },
