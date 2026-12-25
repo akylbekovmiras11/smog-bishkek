@@ -21,7 +21,7 @@ npm run data     # свежая копия данных в public/data
 npm run build && npm start    # проверить готовую сборку
 ```
 
-Опубликовать изменения на GitHub Pages: `npm run pages`, готовый сайт попадёт в ветку `gh-pages`. Со своим доменом: `DOMAIN=smogbishkek.pro npm run pages`.
+Опубликовать изменения на GitHub Pages: `npm run pages`, готовый сайт попадёт в ветку `gh-pages`. Адрес сайта: https://smogbishkek.info, он задан в `tools/publish.sh`.
 
 ## Структура
 
