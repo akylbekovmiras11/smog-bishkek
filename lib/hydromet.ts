@@ -6,7 +6,7 @@ interface Raw { id: number; name: string; lat: number | string; long: number | s
 
 export async function get<T>(path: string, attempts = 1, timeout = 9000): Promise<T> {
   for (let i = 1; ; i++) try {
-    const r = await fetch(API + path, { cache: 'no-store', headers: { 'User-Agent': 'smog-bishkek (school project, github.com/akylbekovmiras11/smog-bishkek)' }, signal: AbortSignal.timeout(timeout) });
+    const r = await fetch(API + path, { cache: 'no-store', headers: { 'User-Agent': 'smog-bishkek (school project, github.com/akylbekovmiras11/smog-bishkek)' }, signal: AbortSignal.timeout(timeout) } as RequestInit);
     if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
     return await r.json() as T;
   } catch (e) { if (i >= attempts) throw e; await new Promise(ok => setTimeout(ok, 5000 * i)); }

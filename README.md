@@ -27,8 +27,16 @@ npm run build && npm start    # проверить готовую сборку
 
 - `app/` — страницы: главная с картой, `history`, `schools`, `sources`, `about`
 - `components/` — разделы интерфейса
-- `lib/store.ts` — единый слой данных, пороги, источники; `lib/scene.ts` — 3D-сцена; `lib/i18n.ts` — тексты RU, KG и EN
+- `lib/air.ts` — пороги и свежесть; `lib/store.ts` — единый слой данных, источники; `lib/scene.ts` — 3D-сцена; `lib/i18n.ts` — тексты RU, KG и EN
 - `lib/hydromet.ts` — чтение датчиков; `tools/fetch.ts` — сбор истории; `public/data/` — границы районов, здания, улицы, рельеф
+
+## Telegram-бот
+
+Папка `bot/`: Cloudflare Workers и база D1. Пороги и тексты советов общие с сайтом (`lib/air.ts`, `lib/i18n.ts`). Показания бот берёт с Гидромета раз в 10 минут, запасной источник — `live.json`.
+
+- Проверка без настоящего Telegram: `cd bot && npm install && npm test`
+- Публикация: Cloudflare сам собирает бота после каждого изменения `main` (корневая папка `bot`, команда `npx wrangler deploy`).
+- Токен хранится только в Cloudflare, секрет `BOT_TOKEN`. После первой публикации один раз откройте адрес бота в браузере: он подключится к Telegram.
 
 ## Ограничения
 

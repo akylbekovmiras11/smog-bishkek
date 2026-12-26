@@ -1,0 +1,12 @@
+{
+  // Telegram-бот «Смог Бишкека» на Cloudflare Workers. Токен сюда не пишем: он хранится в Cloudflare как секрет BOT_TOKEN.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "smog-bishkek-bot",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "triggers": { "crons": ["* * * * *"] },
+  // Базу Cloudflare создаёт сам при первой публикации, таблицы создаёт бот.
+  "d1_databases": [{ "binding": "DB", "database_name": "smog-bishkek-bot" }]
+}

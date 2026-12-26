@@ -1,0 +1,16 @@
+{
+  "name": "smog-bishkek-bot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "check": "tsc --noEmit",
+    "test": "wrangler deploy --dry-run --outdir dist && node test.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4",
+    "miniflare": "^4",
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
+  }
+}

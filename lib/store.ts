@@ -1,11 +1,10 @@
 // Единый слой данных: карта, шкала, совет, график, школы и источники читают показатели только отсюда.
 import { useSyncExternalStore } from 'react';
+import { districtReading, FRESH_HOURS, hours, IDS, LANGS } from './air';
 import type { DistrictId, History, Lang, Live, Own, Period, Reading, RGB, Status } from './types';
 
-export const WHO_DAY = 15;        // мкг/м³, суточный ориентир ВОЗ 2021 года
+export * from './air';
 export const PDK = 35;            // мкг/м³, норма, с которой сравнивает Гидромет
-export const FRESH_HOURS = 3;     // после этого срока совет не показываем
-export const IDS: DistrictId[] = ['len', 'per', 'sve', 'okt'];
 export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 export const HYDRO = 'https://www.meteo.kg/air-quality';
 // Показания и историю собирает GitHub Actions в ветку smog-data. Если сайт запущен с сервером, свежие числа берутся из /api/live.
@@ -30,7 +29,6 @@ export const SOURCES = [
 export interface Prefs { mode: string; sel: DistrictId; lang: Lang; fx: boolean; own: Partial<Record<DistrictId, Own>>; school: string; range: number; off: DistrictId[] }
 export interface State extends Prefs { ready: boolean; live: Live | null; history: History | null; now: number }
 
-export const LANGS: Lang[] = ['ru', 'ky', 'en'];
 const KEY = 'smog-bishkek-v3', PREFS = ['mode', 'sel', 'lang', 'fx', 'own', 'school', 'range', 'off'] as const;
 const initial: State = { mode: 'live', sel: 'sve', lang: 'ru', fx: true, own: {}, school: '', range: 24, off: [], ready: false, live: null, history: null, now: 0 };
 let state = initial;
@@ -70,14 +68,7 @@ export function start() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
 }
 
-export const percent = (pm: number) => Math.round(pm / WHO_DAY * 100);
-const hours = (now: number, t: string) => (now - new Date(t).getTime()) / 36e5;
-
-export function liveReading(s: State, id: DistrictId): Reading | null {
-  const d = s.live?.districts[id]; if (!d) return null;
-  const h = hours(s.now, d.time);
-  return { pm: d.pm, time: d.time, live: { n: d.n, min: d.min, max: d.max }, fresh: h <= FRESH_HOURS, kind: h > 1.75 ? 'DELAYED' : d.n < 3 ? 'LIMITED' : 'LIVE' };
-}
+export const liveReading = (s: State, id: DistrictId) => districtReading(s.live, id, s.now);
 export function reading(s: State, id: DistrictId): Reading | null {
   if (s.mode === 'live') return liveReading(s, id);
   const period = PERIODS[s.mode];
@@ -96,10 +87,6 @@ export function feed(s: State): { sensors: Live['sensors']; status: Status } {
   const l = s.live?.sensors ?? [], h = l.length ? hours(s.now, l[0].time) : Infinity;
   return { sensors: h <= FRESH_HOURS ? l : [], status: h <= 1.75 ? 'LIVE' : l.length ? 'DELAYED' : 'OFFLINE' };
 }
-
-// Уровни советов. 15 — ВОЗ; 35,5 / 55,5 / 125,5 — школьные рекомендации штата Вашингтон и шкала EPA; 251 — «высшая опасность» Гидромета.
-export const band = (pm: number) => pm <= 15 ? 0 : pm < 35.5 ? 1 : pm < 55.5 ? 2 : pm < 125.5 ? 3 : pm < 251 ? 4 : 5;
-export const LIGHT = 'ggorrr';   // цвет совета для каждого уровня
 
 const RAMP: [number, RGB][] = [[0, [101, 201, 154]], [15, [101, 201, 154]], [35, [226, 196, 96]], [55, [255, 155, 66]], [100, [255, 69, 69]], [250, [232, 44, 62]], [420, [236, 52, 104]]];
 export const GRAY = 'rgb(150,160,172)';
