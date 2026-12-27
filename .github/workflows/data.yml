@@ -36,5 +36,5 @@ jobs:
         run: |
           cd ../out
           echo '{ "git": { "deploymentEnabled": false } }' > vercel.json   # ветка с данными не должна запускать сборку сайта
-          git add live.json history.json vercel.json
+          git add live.json history.json daily.json weather.json vercel.json
           git diff --cached --quiet || (git commit -qm "Показания датчиков" && git push origin HEAD:smog-data)
