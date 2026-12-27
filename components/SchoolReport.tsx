@@ -7,7 +7,7 @@ import { tx } from '@/lib/tx';
 import type { DistrictId } from '@/lib/types';
 import { LINES } from './charts';
 import Quiz from './Quiz';
-import { Out, tone, useT } from './ui';
+import { Out, Src, tone, useT } from './ui';
 
 const X = {
   pdf: ['Отчёт в PDF', 'PDF отчёт', 'PDF report'], pdfP: ['Откроется окно печати. Выберите «Сохранить как PDF».', 'Басып чыгаруу терезеси ачылат. «PDF катары сактоо» тандаңыз.', 'The print window will open. Choose “Save as PDF”.'], deck: ['Показать классу', 'Класска көрсөтүү', 'Present to the class'],
@@ -26,10 +26,10 @@ export default function SchoolReport() {
   // Слайды
   const deck = useRef<HTMLDialogElement>(null), [n, setN] = useState(0), slides = [
     <div className="slide" key="1"><h2>{t.s1}</h2><p>{s.school.trim() || u.brand}{ok && `, ${stamp(r.time!)}`}</p></div>,
-    <div className="slide" key="2" style={tone(css(r))}><p>{L.district(name(s.sel))}</p><p className="huge">{ok ? `${percent(r.pm)}%` : '–'}</p><p>{ok ? `${L.of}. ${L.st[b]}` : L.msgNo}</p></div>,
-    <div className="slide" key="3"><h2>{t.s3}</h2><div className="four">{IDS.map(id => { const q = liveReading(s, id); return <div key={id} style={tone(css(q))}><b>{q?.fresh ? num(Math.round(q.pm)) : '–'}</b><span>{name(id)}</span></div>; })}</div><p>PM2.5, {L.unit}</p></div>,
-    <div className="slide" key="4" style={tone(css(r))}><h2>{t.s4}</h2><p>{ok ? `${L.adviceHead[b]}. ${L.pe[b]} ${L.win[b]}` : L.adviceNone}</p></div>,
-    <div className="slide" key="5"><h2>{t.s5}</h2><p>{t.s5p}</p></div>, <div className="slide" key="6"><h2>{t.s6}</h2><p>{t.s6p}</p></div>];
+    <div className="slide" key="2" style={tone(css(r))}><p>{L.district(name(s.sel))}</p><p className="huge">{ok ? `${percent(r.pm)}%` : '–'}</p><p>{ok ? `${L.of}. ${L.st[b]}` : L.msgNo}</p><Src ids={['hydro', 'who']} own /></div>,
+    <div className="slide" key="3"><h2>{t.s3}</h2><div className="four">{IDS.map(id => { const q = liveReading(s, id); return <div key={id} style={tone(css(q))}><b>{q?.fresh ? num(Math.round(q.pm)) : '–'}</b><span>{name(id)}</span></div>; })}</div><p>PM2.5, {L.unit}</p><Src ids={['hydro']} own /></div>,
+    <div className="slide" key="4" style={tone(css(r))}><h2>{t.s4}</h2><p>{ok ? `${L.adviceHead[b]}. ${L.pe[b]} ${L.win[b]}` : L.adviceNone}</p><Src ids={b === 5 ? ['wa', 'airnow', 'scale'] : ['wa', 'airnow']} /></div>,
+    <div className="slide" key="5"><h2>{t.s5}</h2><p>{t.s5p}</p><Src ids={['epa', 'who']} /></div>, <div className="slide" key="6"><h2>{t.s6}</h2><p>{t.s6p}</p></div>];
   useEffect(() => { const e = deck.current; if (!e) return; const f = (k: KeyboardEvent) => { if (!e.open) return; if (['ArrowRight', ' ', 'PageDown'].includes(k.key)) { k.preventDefault(); setN(v => Math.min(5, v + 1)); } if (['ArrowLeft', 'PageUp'].includes(k.key)) { k.preventDefault(); setN(v => Math.max(0, v - 1)); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
   const open = () => { setN(0); deck.current?.showModal(); deck.current?.requestFullscreen?.().catch(() => { /* iPhone не даёт полный экран, слайды всё равно на весь экран браузера */ }); }, shut = () => { if (document.fullscreenElement) void document.exitFullscreen(); deck.current?.close(); };
   return (
@@ -40,7 +40,7 @@ export default function SchoolReport() {
         <label className="field"><span>{u.fD}</span><select value={s.sel} onChange={e => set({ sel: e.target.value as DistrictId })}>{IDS.map(id => <option key={id} value={id}>{name(id)}</option>)}</select></label>
         <p className="fine">{u.sAuto} <Out href={BOT}>@smogbishkek11_bot</Out></p>
         <div className="ctas"><button type="button" className="cta sm" onClick={open}>{t.deck}</button><button type="button" className="cta sm ghost" onClick={() => print()}>{t.pdf}</button></div><p className="fine">{t.pdfP}</p></div>
-        <div className="bub"><pre>{s.ready ? msg : '…'}</pre>{ok && <button className="cta sm" type="button" onClick={() => copy(msg, setNote)}>{L.copy}</button>}<span role="status" style={{ marginLeft: 14 }}>{note}</span></div></div>
+        <div className="bub"><pre>{s.ready ? msg : '…'}</pre>{ok && <button className="cta sm" type="button" onClick={() => copy(msg, setNote)}>{L.copy}</button>}<span role="status" style={{ marginLeft: 14 }}>{note}</span><Src ids={['hydro', 'who', 'wa']} own /></div></div>
       <div className="sec"><h2>{t.mat}</h2><ul className="index" style={{ marginTop: 26 }}>{([['/lab/#experiment', t.m1, t.m1p], ['/lab/', t.m2, t.m2p], ['/history/', t.m3, t.m3p]] as const).map(([h, a, c]) => <li key={h}><Link href={h}><strong>{a}</strong><span>{c}</span><em>→</em></Link></li>)}</ul></div>
       <Quiz />
       <div className="sec"><h2>{t.wH}</h2><p>{t.wP}</p><div className="cols" style={{ marginTop: 24, alignItems: 'center' }}><div style={{ maxWidth: 340, height: 170, borderRadius: 14, overflow: 'hidden', border: '1px solid var(--line)' }}><iframe key={s.sel + s.lang} src={`/widget/?d=${s.sel}&lang=${s.lang}`} title={u.brand} width="340" height="170" style={{ border: 0 }} loading="lazy" /></div><div><code style={{ display: 'block', fontSize: 14, lineHeight: 1.6, overflowWrap: 'anywhere', color: 'var(--sub)', marginBottom: 16 }}>{code}</code><button type="button" className="cta sm" onClick={() => copy(code, setW)}>{t.wC}</button><span role="status" style={{ marginLeft: 14 }}>{wnote}</span></div></div></div>
@@ -49,7 +49,7 @@ export default function SchoolReport() {
         <h2>PM2.5</h2><table><thead><tr><th>{u.district}</th><th className="n">{t.now}</th><th className="n">{t.who}</th><th className="n">{t.d1}</th><th className="n">{t.d7}</th><th className="n">{t.n}</th></tr></thead><tbody>{IDS.map(id => { const q = liveReading(s, id), a = avg(id, 1), c = avg(id, 7); return <tr key={id}><td>{id === s.sel ? <strong>{name(id)}</strong> : name(id)}</td><td className="n">{q?.fresh ? num(q.pm) : '–'}</td><td className="n">{q?.fresh ? `${percent(q.pm)}%` : '–'}</td><td className="n">{a ? num(a.mean) : '–'}</td><td className="n">{c ? num(c.mean) : '–'}</td><td className="n">{q?.fresh ? q.live!.n : 0}</td></tr>; })}</tbody></table>
         <h2>{t.chart}</h2><svg viewBox="0 0 700 196" width="100%">{[0, .5, 1].map(k => <g key={k}><line x1="34" x2="674" y1={py(top / 1.05 * k)} y2={py(top / 1.05 * k)} stroke="#ccc" /><text x="28" y={py(top / 1.05 * k) + 4} textAnchor="end" fontSize="10">{Math.round(top / 1.05 * k)}</text></g>)}{[0, 24, 48, 71].map(h => <text key={h} x={px(end - (72 - h) * HOUR)} y="186" fontSize="10" textAnchor={h ? h === 71 ? 'end' : 'middle' : 'start'}>{stamp(end - (72 - h) * HOUR)}</text>)}{IDS.map(id => <path key={id} d={path(id)} fill="none" stroke={LINES[id]} strokeWidth={id === s.sel ? 2.6 : 1.3} />)}</svg><p>{IDS.map(id => <span key={id} style={{ marginRight: 18 }}><span style={{ color: LINES[id] }}>■</span> {name(id)}</span>)}</p>
         <h2>{t.rec}</h2>{ok ? <p><strong>{L.adviceHead[b]}.</strong> {u.aWalk}: {L.walk[b]} {u.aPe}: {L.pe[b]} {u.aWin}: {L.win[b]}</p> : <p>{L.adviceNone}.</p>}
-        <p className="fine" style={{ marginTop: '12pt' }}>{t.met} {u.pSrc}: {L.src0}, {HYDRO}. {u.med.split('. ')[0]}. smogbishkek.info</p></article>
+        <p className="fine" style={{ marginTop: '12pt' }}>{t.met} {u.pSrc}: {L.src0}, {HYDRO}. {u.med.split('. ')[0]}. smogbishkek.info</p><Src ids={['who', 'noaa', 'wa', 'room']} /></article>
     </div></section>
   );
 }

@@ -3,7 +3,7 @@ import { feed, IDS, liveReading, WHO_DAY } from '@/lib/store';
 import { cityOf, DAY, HOUR, rowsOf, sum } from '@/lib/stats';
 import { tx } from '@/lib/tx';
 import { Heat, hourMean, Lines, Spread } from './charts';
-import { Count, Out, tone, useT } from './ui';
+import { Count, Src, tone, useT } from './ui';
 
 const X = {
   h: ['Что говорят данные', 'Маалымат эмне дейт', 'What the data says'], p: ['Здесь только то, что можно посчитать из собранных замеров. Причины и прогнозы сайт не придумывает.', 'Бул жерде чогултулган өлчөөлөрдөн эсептөөгө мүмкүн болгон нерселер гана. Сайт себептерди жана болжолдорду ойлоп таппайт.', 'Only what can be calculated from the collected readings is here. The site does not invent causes or forecasts.'],
@@ -14,7 +14,7 @@ const X = {
   temp: ['Температура', 'Температура', 'Temperature'], hum: ['Влажность', 'Нымдуулук', 'Humidity'], wind: ['Ветер', 'Шамал', 'Wind'], vis: ['Видимость', 'Көрүнүү', 'Visibility'], prs: ['Давление', 'Басым', 'Pressure'], phe: ['Что отметили', 'Эмне белгиленди', 'Reported'], calm: ['Штиль или переменный', 'Тынч же өзгөрмө', 'Calm or variable'], from: ['дует с', 'соккон жагы', 'from'], clear: ['Без особых явлений', 'Өзгөчө көрүнүш жок', 'Nothing special'], wx: ['METAR UCFM, аэропорт Манас', 'METAR UCFM, Манас аэропорту', 'METAR UCFM, Manas airport'],
   c1: ['PM2.5, среднее районов, мкг/м³', 'PM2.5, райондордун орточосу, мкг/м³', 'PM2.5, district average, µg/m³'], c2: ['Скорость ветра, м/с', 'Шамалдын ылдамдыгы, м/с', 'Wind speed, m/s'], c3: ['Температура, °C', 'Температура, °C', 'Temperature, °C'], c4: ['Видимость, км', 'Көрүнүү, км', 'Visibility, km'], rose: ['Точки — откуда дул ветер за последние сутки', 'Чекиттер — акыркы суткада шамал кайдан сокту', 'Dots show where the wind came from over the last day'],
   qH: ['Чего мы не знаем', 'Биз эмнени билбейбиз', 'What we do not know'],
-  q1: ['Вклад печей, машин и ТЭЦ в сегодняшнее число: датчики измеряют количество частиц, а не их источник.', 'Бүгүнкү сандагы мештердин, унаалардын жана ЖЭБдин үлүшү: датчиктер бөлүкчөлөрдүн санын өлчөйт, булагын эмес.', 'How much stoves, cars and the power plant add to today’s number: sensors measure the amount of particles, not where they came from.'],
+  q1: ['Вклад печей, машин и ТЭЦ в сегодняшнее число: датчики измеряют количество частиц, а не их источник. Оценки за год есть в обзоре АБР, GIZ и ООН.', 'Бүгүнкү сандагы мештердин, унаалардын жана ЖЭБдин үлүшү: датчиктер бөлүкчөлөрдүн санын өлчөйт, булагын эмес. Жылдык баалар АӨБ, GIZ жана БУУнун баяндамасында бар.', 'How much stoves, cars and the power plant add to today’s number: sensors measure the amount of particles, not where they came from. Yearly estimates are in the ADB, GIZ and UN brief.'],
   q2: ['Воздух на улицах без датчиков, особенно на окраинах и в жилмассивах.', 'Датчиги жок көчөлөрдөгү аба, өзгөчө четтерде жана жаңы конуштарда.', 'The air on streets without sensors, especially on the outskirts and in the new settlements.'],
   q3: ['Прошлые зимы: наш архив начинается в декабре 2026 года.', 'Өткөн кыштар: биздин архив 2026-жылдын декабрында башталат.', 'Past winters: our archive starts in December 2026.'],
 } as const;
@@ -39,9 +39,9 @@ export default function Analysis() {
   return (
     <section id="analysis"><div className="wrap">
       <h1 className="h">{t.h}</h1><p className="lead">{t.p}</p>
-      <ul className="insights">{out.map(([q, h]) => <li key={q}>{q}<small>{h}</small></li>)}</ul>
-      <div className="sec"><h2>{t.heatH}</h2><p>{t.heatP}</p><div style={{ marginTop: 24 }}><Heat rows={rows} /></div></div>
-      <div className="sec"><h2>{t.spH}</h2><p>{t.spP}</p><div style={{ marginTop: 24 }}><Spread list={f.sensors} /></div></div>
+      <ul className="insights">{out.map(([q, h]) => <li key={q}>{q}<small>{h}</small></li>)}</ul><Src ids={['hydro', 'who']} own />
+      <div className="sec"><h2>{t.heatH}</h2><p>{t.heatP}</p><div style={{ marginTop: 24 }}><Heat rows={rows} /><Src ids={['hydro']} own /></div></div>
+      <div className="sec"><h2>{t.spH}</h2><p>{t.spP}</p><div style={{ marginTop: 24 }}><Spread list={f.sensors} /><Src ids={['hydro', 'who']} /></div></div>
       <div className="sec"><h2>{t.wH}</h2><p>{t.wP}</p>
         {w && <><div className="cols wide1" style={{ margin: '28px 0', alignItems: 'center' }}><dl className="facts">
           <div><dt>{t.temp}</dt><dd><b><Count to={w[1]} />°</b>{stamp(w[0])}</dd></div><div><dt>{t.hum}</dt><dd><b>{w[3]}%</b></dd></div>
@@ -51,10 +51,10 @@ export default function Analysis() {
             {last24.map((r, i) => { const q = r[4]! * Math.PI / 180, R = 12 + Math.min(30, r[5] * 6); return <circle key={r[0]} cx={Math.sin(q) * R} cy={-Math.cos(q) * R} r="2.600" fill="#55d6e8" opacity={.25 + .6 * i / last24.length} />; })}
             {w[4] !== null && <g transform={`rotate(${w[4]})`}><path d="M0 -40 6 -24 0 -28 -6 -24z" fill="#f2f5f8" /><path d="M0 -26V20" stroke="#f2f5f8" strokeWidth="1.500" /></g>}</svg><figcaption className="fine" style={{ textAlign: 'center', maxWidth: '26ch' }}>{t.rose}</figcaption></figure></div>
           {([[t.c1, rows.filter(r => r.t >= from).map(r => ({ t: r.t, v: { v: get(r) } })), '#e95656', undefined], [t.c2, wp(5), '#3987e5', t.wx], [t.c3, wp(1), '#c98500', t.wx], [t.c4, wp(6, .001), '#9085e9', t.wx]] as const).map(([n, pts, c, src]) => <div key={n} style={{ marginTop: 22 }}><p className="legend"><span><i style={tone(c)} />{n}</span></p><Lines pts={pts} series={[{ id: 'v', name: n.split(',')[0], c }]} step={HOUR} height={150} label={n} source={src} area /></div>)}
-          <p className="fine" style={{ marginTop: 14 }}><Out href="https://aviationweather.gov/data/metar/?id=UCFM">{t.wx}</Out></p></>}
+          <Src ids={['metar', 'hydro']} /></>}
         {!w && s.ready && <p className="cnone" style={{ marginTop: 20 }}>{L.noData}</p>}
       </div>
-      <div className="sec"><h2>{t.qH}</h2><ul className="ticks" style={{ marginTop: 22, maxWidth: '72ch' }}><li>{t.q1}</li><li>{t.q2}</li><li>{t.q3}</li></ul></div>
+      <div className="sec"><h2>{t.qH}</h2><ul className="ticks" style={{ marginTop: 22, maxWidth: '72ch' }}><li>{t.q1}<Src ids={['un']} /></li><li>{t.q2}<Src ids={['hydro']} /></li><li>{t.q3}</li></ul></div>
     </div></section>
   );
 }

@@ -26,7 +26,7 @@ export default function DistrictPanel({ ref, geo, onPick }: { ref: Ref<HTMLEleme
         {show && a && a.n >= 18 && <div><dt>{t.day}</dt><dd>{num(a.mean)}{b && b.n >= 18 && <small> ({t.prev} {num(b.mean)})</small>}</dd></div>}
         {r?.live && <div className="wide"><dt>{u.pSens}</dt><dd>{L.sens(r.live.n, Math.round(r.live.min), Math.round(r.live.max))}</dd></div>}
         {!r?.hist && <div className="wide"><dt>{u.pTime}</dt><dd>{s.ready ? when(r, s.now) : '…'}</dd></div>}
-        <div className="wide"><dt>{u.pSrc}</dt><dd>{!r ? '–' : r.source ?? <Out href={r.period?.url ?? HYDRO}>{L.src0}</Out>}</dd></div>
+        <div className="wide from"><dt>{u.pSrc}</dt><dd>{!r ? '–' : r.source ?? <Out href={r.period?.url ?? HYDRO}>{L.src0}</Out>}</dd></div>
       </dl>
       <div className="acts"><a href="#advice" className="cta sm">{u.toAdv}</a><Link href="/districts/" onClick={() => set({ sel: s.sel })}>{t.more}</Link><Out className="wide" href={ll ? `https://2gis.kg/bishkek?m=${ll[0]}%2C${ll[1]}%2F12.5` : 'https://2gis.kg/bishkek'}>2GIS</Out></div>
     </aside>
