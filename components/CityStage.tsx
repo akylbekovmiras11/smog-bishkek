@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { NAMES } from '@/lib/i18n';
 import { band, BASE, BOT, city, color, css, feed, IDS, percent, reading, set, useSmog } from '@/lib/store';
-import type { RefId } from '@/lib/refs';
 import type { CityScene, ScenePoint } from '@/lib/scene';
 import { tx } from '@/lib/tx';
 import type { DistrictId, Geo, Layer, MapView, SceneData } from '@/lib/types';
@@ -26,7 +25,7 @@ const X = {
   gain: ['Плотность дымки', 'Түтүндүн коюулугу', 'Haze density'], conc: ['Дымка — условное изображение. Она густеет, когда растёт PM2.5.', 'Түтүн — шарттуу сүрөт. PM2.5 көбөйгөндө коюуланат.', 'The haze is conceptual. It thickens as PM2.5 rises.'], reset: ['Показать весь город', 'Бүт шаарды көрсөтүү', 'Show the whole city'], close: ['Закрыть', 'Жабуу', 'Close'],
   n1: ['Ала-Арча', 'Ала-Арча', 'Ala-Archa'], n1p: ['Река с гор. Течёт через весь город на север.', 'Тоодон аккан дарыя. Шаарды аралап түндүккө агат.', 'A mountain river. It runs north through the whole city.'],
   n2: ['Аламедин', 'Аламүдүн', 'Alamedin'], n2p: ['Вторая река города, восточнее Ала-Арчи.', 'Шаардын экинчи дарыясы, Ала-Арчадан чыгышта.', 'The city’s second river, east of the Ala-Archa.'],
-  n3: ['Ала-Тоо', 'Ала-Тоо', 'Ala-Too'], n3p: ['Бишкек лежит в «чаше» у гор. Холодный грязный воздух остаётся внизу под слоем тёплого.', 'Бишкек тоолордун жанындагы «чөйчөктө» жатат. Муздак кир аба жылуу катмардын астында калат.', 'Bishkek sits in a “bowl” by the mountains. Cold, dirty air stays trapped below a warm layer.'],
+  n3: ['Ала-Тоо', 'Ала-Тоо', 'Ala-Too'], n3p: ['Горы закрывают долину с юга. Зимой холодный воздух застаивается внизу, и дым уходит хуже.', 'Тоолор өрөөндү түштүктөн тосот. Кышында муздак аба ылдыйда токтоп калып, түтүн начар тарайт.', 'Mountains close the valley from the south. In winter cold air settles below and smoke clears more slowly.'],
   n4: ['Центр города', 'Шаардын борбору', 'City centre'], n4p: ['Здесь датчики стоят гуще, чем на окраинах.', 'Бул жерде датчиктер четтерге караганда жыш.', 'Sensors are closer together here than on the outskirts.'],
 } as const;
 const LAYERS: Record<Layer, boolean> = { borders: true, buildings: true, roads: true, green: true, sensors: true, pm: true, terrain: true, haze: true, notes: false };
@@ -119,15 +118,15 @@ export default function CityStage() {
             <div><dt>{t.stat}</dt><dd>{!s.ready ? '…' : <><strong>{t[f.status]}</strong>{f.status}</>}</dd></div>
             <div><dt>{t.sens}</dt><dd>{s.ready ? <b className="ink">{f.sensors.length}</b> : '…'}</dd></div>
             <div><dt>{t.upd}</dt><dd>{!s.ready ? '…' : c?.time ? <><strong>{hm(c.time)}</strong>{L.ago(Math.max(0, Math.round((s.now - new Date(c.time).getTime()) / 6e4)))}</> : L.noData}</dd></div>
-          </dl><Src ids={['hydro', 'who']} own /></div>
+          </dl><Src /></div>
         </div>
 
         <div id="ui" style={{ '--ph': `${ph}px` } as React.CSSProperties}>
           <div id="labels" hidden={flat}>{IDS.map(id => { const r = reading(s, id); return <button key={id} className="lb" type="button" tabIndex={-1} ref={e => { labels.current[id] = e; }} style={tone(css(r))} onClick={() => pick(id)}><span>{NAMES[s.lang][id]}</span><b>{r ? view === 'dots' ? num(Math.round(r.pm)) : `${percent(r.pm)}%` : '–'}</b></button>; })}
-            {layers.notes && NOTES.map((_, i) => <details key={i} className="note" ref={e => { notes.current[i] = e; }}><summary>{t[`n${i + 1}` as 'n1']}</summary><p>{t[`n${i + 1}p` as 'n1p']}</p><Src ids={[(['osm', 'osm', 'dia', 'hydro'] as RefId[])[i]]} /></details>)}
+            {layers.notes && NOTES.map((_, i) => <details key={i} className="note" ref={e => { notes.current[i] = e; }}><summary>{t[`n${i + 1}` as 'n1']}</summary><p>{t[`n${i + 1}p` as 'n1p']}</p></details>)}
             {view === 'dots' && <span className="lb who" ref={who}>{u.mPct.includes('WHO') ? 'WHO' : s.lang === 'ky' ? 'ДССУ' : 'ВОЗ'}<b>15</b></span>}</div>
           <div className="intro" ref={intro}>
-            <h2>{u.mapH}</h2><p>{t[`p${view}` as 'p3d']}</p><Src ids={['hydro', 'who', 'osm', 'relief']} own />
+            <h2>{u.mapH}</h2><p>{t[`p${view}` as 'p3d']}</p><Src />
             <div className="vbar" hidden={flat}><div className="seg" role="group" aria-label={t.view}>{VIEWS.map(([v, n]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>{n}</button>)}</div>
               <button type="button" className="lay" aria-expanded={open} aria-controls="layers" onClick={() => setOpen(!open)}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3 2.500 7 10 11l7.500-4zM3 10.500 10 14l7-3.500M3 14l7 3.500 7-3.500" /></svg><span>{t.layers}</span></button></div>
             {open && <div id="layers">

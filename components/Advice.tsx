@@ -1,11 +1,10 @@
 'use client';
 import { useState } from 'react';
-import { band, BASE, BOT, css, feed, FRESH_HOURS, LIGHT, reading, set } from '@/lib/store';
+import { band, BASE, BOT, css, feed, FRESH_HOURS, HYDRO, LIGHT, reading, set } from '@/lib/store';
 import { tx } from '@/lib/tx';
-import type { RefId } from '@/lib/refs';
 import type { DistrictId, Geo, Sensor } from '@/lib/types';
 import { Plane } from './Bot';
-import { Districts, GRAY, Out, Src, tone, useT } from './ui';
+import { Districts, GRAY, Out, tone, useT } from './ui';
 
 const ICONS = {
   walk: <svg viewBox="0 0 48 48"><circle cx="27" cy="8" r="4" /><path d="m24 16-7 5-2 8M24 16l6 7 7 2M24 16l-2 13 7 6 2 9M22 29l-3 8-7 6" /></svg>,
@@ -19,7 +18,7 @@ const TONE = { g: 'var(--grn)', o: 'var(--org)', r: '#ff6a66', x: '#ff6a66' };
 const X = {
   school: ['Школа и перемены', 'Мектеп жана танапистер', 'School and breaks'], home: ['Дома', 'Үйдө', 'At home'],
   find: ['Определить мой район', 'Менин районумду аныктоо', 'Find my district'], wait: ['Ищем…', 'Издеп жатабыз…', 'Looking…'], deny: ['Браузер не дал доступ к месту. Выберите район сами.', 'Браузер жайгашкан жерге уруксат берген жок. Районду өзүңүз тандаңыз.', 'The browser did not share a location. Pick a district yourself.'], out: ['Вы за пределами четырёх районов Бишкека. Выберите ближайший.', 'Сиз Бишкектин төрт районунан тышкарысыз. Жакынын тандаңыз.', 'You are outside Bishkek’s four districts. Pick the nearest one.'], near: ['Ближайшие датчики', 'Эң жакын датчиктер', 'Nearest sensors'], priv: ['Место не покидает ваш телефон и не сохраняется.', 'Жайгашкан жериңиз телефонуңуздан чыкпайт жана сакталбайт.', 'Your location never leaves your device and is not saved.'], m: ['м', 'м', 'm'], km: ['км', 'км', 'km'],
-  why: ['Почему такой совет', 'Эмне үчүн мындай кеңеш', 'Why this advice'], none: ['Замер старше трёх часов или его нет, поэтому уверенного совета дать нельзя.', 'Өлчөө үч сааттан эски же жок, ошондуктан ишенимдүү кеңеш берүүгө болбойт.', 'The reading is over three hours old or missing, so confident advice is not possible.'], lv: ['Границы уровней: 15 мкг/м³ — ориентир ВОЗ, 35,5, 55,5 и 125,5 — американская шкала AQI, 251 — высший уровень Гидромета. Сама шкала Гидромета мягче: до 60 мкг/м³ она считает воздух безопасным.', 'Деңгээлдердин чектери: 15 мкг/м³ — ДССУнун чеги, 35,5, 55,5 жана 125,5 — америкалык AQI шкаласы, 251 — Гидрометтин эң жогорку деңгээли. Гидрометтин шкаласы жумшагыраак: ал 60 мкг/м³ чейин абаны коопсуз деп эсептейт.', 'Level boundaries: 15 µg/m³ is the WHO guideline, 35.5, 55.5 and 125.5 come from the US AQI scale, and 251 is Kyrgyzhydromet’s top level. Kyrgyzhydromet’s own scale is milder: it calls air safe up to 60 µg/m³.'], bot: ['Получать совет каждое утро', 'Кеңешти күн сайын эртең менен алуу', 'Get this advice every morning'],
+  why: ['Почему такой совет', 'Эмне үчүн мындай кеңеш', 'Why this advice'], none: ['Замер старше трёх часов или его нет, поэтому уверенного совета дать нельзя.', 'Өлчөө үч сааттан эски же жок, ошондуктан ишенимдүү кеңеш берүүгө болбойт.', 'The reading is over three hours old or missing, so confident advice is not possible.'], bot: ['Получать совет каждое утро', 'Кеңешти күн сайын эртең менен алуу', 'Get this advice every morning'],
 } as const;
 const MORE: Record<'school' | 'home', [string, string, string][]> = {
   school: [
@@ -31,14 +30,12 @@ const MORE: Record<'school' | 'home', [string, string, string][]> = {
     ['Отмените всё, что проходит на улице, и следите за решением школы и Гидромета об уроках.', 'Көчөдө өтүүчүнүн баарын жокко чыгарып, мектептин жана Гидрометтин сабактар боюнча чечимин күтүңүз.', 'Cancel everything outdoors and follow the decisions of the school and Kyrgyzhydromet about lessons.']],
   home: [
     ['Обычный день. Хорошее время для уборки и проветривания.', 'Кадимки күн. Тазалоо жана желдетүү үчүн жакшы убакыт.', 'A normal day. A good time to clean and air the rooms.'],
-    ['Обычный день. Не курите дома: дым добавляет частиц.', 'Кадимки күн. Үйдө тамеки тартпаңыз: түтүн бөлүкчөлөрдү көбөйтөт.', 'A normal day. Do not smoke indoors: smoke adds particles.'],
-    ['Не курите дома, реже жарьте и не жгите свечи: всё это добавляет частиц.', 'Үйдө тамеки тартпаңыз, азыраак кууруңуз, шам күйгүзбөңүз: булар бөлүкчөлөрдү көбөйтөт.', 'Do not smoke indoors, fry less and avoid candles: they all add particles.'],
+    ['Обычный день. Не сжигайте мусор и листья.', 'Кадимки күн. Таштанды жана жалбырак өрттөбөңүз.', 'A normal day. Do not burn rubbish or leaves.'],
+    ['Не курите дома и не жгите мусор: это добавляет частиц.', 'Үйдө тамеки тартпаңыз, таштанды өрттөбөңүз: бул бөлүкчөлөрдү көбөйтөт.', 'Do not smoke indoors or burn rubbish: both add particles.'],
     ['Реже жарьте, не жгите свечи, убирайте влажной тряпкой.', 'Азыраак кууруңуз, шам күйгүзбөңүз, нымдуу чүпүрөк менен тазалаңыз.', 'Fry less, avoid candles and clean with a damp cloth.'],
     ['Проводите время в комнате, где окна закрыты плотнее всего. Не жарьте и не жгите свечи.', 'Терезелери эң бекем жабылган бөлмөдө болуңуз. Куурубаңыз жана шам күйгүзбөңүз.', 'Spend time in the room with the tightest windows. Do not fry food or burn candles.'],
     ['Соберитесь в одной комнате с закрытыми окнами. Если есть очиститель, включите его там.', 'Терезелери жабык бир бөлмөдө чогулуңуз. Аба тазалагыч болсо, ошол жерде күйгүзүңүз.', 'Gather in one room with closed windows. If you have an air purifier, run it there.']],
 };
-/** Откуда взят совет в каждой карточке. На двух высших уровнях добавляется шкала Гидромета. */
-const FROM: Record<'walk' | 'pe' | 'win' | 'school' | 'home', RefId[]> = { walk: ['noaa'], pe: ['wa', 'airnow'], win: ['wa', 'room'], school: ['wa'], home: ['room'] };
 const EDGES = ['0–15', '15–35,5', '35,5–55,5', '55,5–125,5', '125,5–251', '251+'];
 const km = (a: number, b: number, c: number, d: number) => { const k = Math.PI / 180, q = Math.sin((c - a) * k / 2) ** 2 + Math.cos(a * k) * Math.cos(c * k) * Math.sin((d - b) * k / 2) ** 2; return 12742 * Math.asin(Math.sqrt(q)); };
 
@@ -59,10 +56,10 @@ export default function Advice() {
         <div className="ahead"><div><h2>{u.aH}</h2></div><div><Districts className="tabs2" /><div className="near"><button type="button" className="lnk" onClick={locate}>{t.find}</button>{note && <span role="status">{note}</span>}{near.length > 0 && <><span>{t.near}:</span>{near.map(n => <span key={n.q.id}><i className="dot" style={tone(css(n.q))} />{place(n.q.name)}, {n.d < 1 ? `${Math.round(n.d * 100) * 10} ${t.m}` : `${num(Math.round(n.d * 10) / 10)} ${t.km}`}: {num(n.q.pm)} {L.unit}</span>)}<span className="fine">{t.priv}</span></>}</div></div></div>
         <p id="aHead">{ok ? L.adviceHead[b] : s.ready ? L.adviceNone : '…'}</p><p id="aValid">{s.ready && <>{L.district(name(s.sel))}. {valid}</>}</p>
         <div id="recs">{(['walk', 'pe', 'win', 'school', 'home'] as const).map(k => { const q = b === 5 && (k === 'walk' || k === 'pe') ? 'x' : l; return (
-          <article key={k} style={tone(ok ? TONE[q] : GRAY)}>{ICONS[k]}<h3>{head[k]}</h3>{k === 'home' || k === 'school' ? null : <strong>{ok ? L.light[q] : L.noData}</strong>}<p>{ok && text[k]}</p>{ok && <Src ids={(b === 5 && k !== 'home') || (b === 4 && k === 'walk') ? [...FROM[k], 'scale'] : FROM[k]} />}</article>); })}</div>
-        <details className="why"><summary>{t.why}</summary><p>{ok ? <>PM2.5: {num(r!.pm)} {L.unit}. {{ ru: `Это уровень ${b + 1} из 6: ${EDGES[b]} мкг/м³.`, ky: `Бул 6 деңгээлдин ${b + 1}-си: ${EDGES[b]} мкг/м³.`, en: `That is level ${b + 1} of 6: ${EDGES[b].replaceAll(',', '.')} µg/m³.` }[s.lang]} {L.st[b]}. {r!.time && `${L.src0}, ${hm(r!.time)}.`}</> : t.none}</p><p>{t.lv}<Src ids={['who', 'aqi', 'scale']} /></p></details>
-        <p className="co">{u.co}<Src ids={['co']} /></p>
-        <p className="fine">{u.med}</p>
+          <article key={k} style={tone(ok ? TONE[q] : GRAY)}>{ICONS[k]}<h3>{head[k]}</h3>{k === 'home' || k === 'school' ? null : <strong>{ok ? L.light[q] : L.noData}</strong>}<p>{ok && text[k]}</p></article>); })}</div>
+        <details className="why"><summary>{t.why}</summary><p>{ok ? <>PM2.5: {num(r!.pm)} {L.unit}. {{ ru: `Это уровень ${b + 1} из 6: ${EDGES[b]} мкг/м³.`, ky: `Бул 6 деңгээлдин ${b + 1}-си: ${EDGES[b]} мкг/м³.`, en: `That is level ${b + 1} of 6: ${EDGES[b].replaceAll(',', '.')} µg/m³.` }[s.lang]} {L.st[b]}. {r!.time && `${L.src0}, ${hm(r!.time)}.`}</> : t.none}</p></details>
+        <p className="co">{u.co}</p>
+        <p className="fine">{u.med} <Out href="https://doh.wa.gov/sites/default/files/legacy/Documents/Pubs/334-332.pdf">{u.s1}</Out>, <Out href="https://document.airnow.gov/todays-air-quality.pdf">{u.s2}</Out>, <Out href="https://www.ncbi.nlm.nih.gov/books/NBK574591/table/ch3.tab26/">{u.s3}</Out>, <Out href={HYDRO}>{u.s4}</Out>.</p>
         <p style={{ marginTop: 26 }}><Out className="cta sm ghost" href={BOT}><Plane />{t.bot}</Out></p>
       </div>
     </section>

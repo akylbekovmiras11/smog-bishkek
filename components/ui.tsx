@@ -2,11 +2,9 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { NAMES, S, UI } from '@/lib/i18n';
-import { GRAY, css, IDS, reading, set, useSmog } from '@/lib/store';
+import { GRAY, css, IDS, reading, set, useSmog, HYDRO } from '@/lib/store';
 import { fmt } from '@/lib/format';
-import { REFS, type RefId } from '@/lib/refs';
 import type { DistrictId } from '@/lib/types';
-import Link from 'next/link';
 
 export function useT() { const s = useSmog(); return { s, L: S[s.lang], u: UI[s.lang], name: (id: DistrictId) => NAMES[s.lang][id], ...fmt(s.lang) }; }
 export const tone = (c: string) => ({ '--c': c }) as CSSProperties;
@@ -33,8 +31,8 @@ export function Count({ to, suffix = '' }: { to: number | null; suffix?: string 
 }
 export { GRAY };
 
-/** Строка «Источник» под важным утверждением. own добавляет: число посчитал сам сайт. */
-export function Src({ ids, own }: { ids: readonly RefId[]; own?: boolean }) {
-  const { s } = useT(), i = { ru: 0, ky: 1, en: 2 }[s.lang] as 0 | 1 | 2, one = ids.length < 2;
-  return <span className="srcs">{[one ? 'Источник' : 'Источники', one ? 'Булак' : 'Булактар', one ? 'Source' : 'Sources'][i]}: {ids.map((k, n) => <span key={k}>{n > 0 && ', '}<Out href={REFS[k].url}>{REFS[k].n[i]}</Out></span>)}{own && <>. <Link href="/sources/#method">{['Расчёт сайта', 'Сайттын эсеби', 'Calculated by this site'][i]}</Link></>}</span>;
+/** Строка «Источник: Кыргызгидромет» под данными с датчиков. */
+export function Src() {
+  const { L, u } = useT();
+  return <span className="srcs">{u.pSrc}: <Out href={HYDRO}>{L.src0}</Out></span>;
 }
