@@ -1,20 +1,55 @@
 'use client';
-import { useState } from 'react';
-import { band, BOT, IDS, liveReading, percent, set } from '@/lib/store';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { band, BOT, css, HYDRO, IDS, liveReading, percent, set } from '@/lib/store';
+import { DAY, HOUR, rowsOf, sum } from '@/lib/stats';
+import { tx } from '@/lib/tx';
 import type { DistrictId } from '@/lib/types';
-import { Out, useT } from './ui';
+import { LINES } from './charts';
+import Quiz from './Quiz';
+import { Out, tone, useT } from './ui';
+
+const X = {
+  pdf: ['Отчёт в PDF', 'PDF отчёт', 'PDF report'], pdfP: ['Откроется окно печати. Выберите «Сохранить как PDF».', 'Басып чыгаруу терезеси ачылат. «PDF катары сактоо» тандаңыз.', 'The print window will open. Choose “Save as PDF”.'], deck: ['Показать классу', 'Класска көрсөтүү', 'Present to the class'],
+  mat: ['Для урока', 'Сабак үчүн', 'For the lesson'], m1: ['Опыт с ползунком', 'Жылдыргыч менен тажрыйба', 'Slider experiment'], m1p: ['Ученики меняют вымышленное число и видят, как густеет дымка. 5 минут.', 'Окуучулар ойдон чыгарылган санды өзгөртүп, түтүн кантип коюуланганын көрүшөт. 5 мүнөт.', 'Students change a made-up number and watch the haze thicken. 5 minutes.'], m2: ['Пять 3D-моделей', 'Беш 3D модель', 'Five 3D models'], m2p: ['Частица, лёгкие, атмосфера, датчик и зимний квартал.', 'Бөлүкчө, өпкө, атмосфера, датчик жана кышкы квартал.', 'A particle, the lungs, the atmosphere, a sensor and a winter block.'], m3: ['Настоящие данные', 'Чыныгы маалымат', 'Real data'], m3p: ['Файл CSV с замерами по часам: для информатики, математики и проектов.', 'Сааттар боюнча өлчөөлөрү бар CSV файл: информатика, математика жана долбоорлор үчүн.', 'A CSV file of hourly readings for computing, maths and projects.'],
+  wH: ['Воздух на сайте школы', 'Мектептин сайтындагы аба', 'Air on your school’s website'], wP: ['Скопируйте код и вставьте его на свой сайт. Число обновляется само.', 'Кодду көчүрүп, сайтыңызга коюңуз. Сан өзү жаңырат.', 'Copy the code and paste it into your site. The number updates by itself.'], wC: ['Скопировать код', 'Кодду көчүрүү', 'Copy the code'],
+  prev: ['Назад', 'Артка', 'Back'], next: ['Дальше', 'Кийинки', 'Next'], close: ['Закрыть', 'Жабуу', 'Close'], s1: ['Чем мы дышим сегодня', 'Бүгүн эмне менен дем алабыз', 'What we are breathing today'], s3: ['Четыре района', 'Төрт район', 'Four districts'], s4: ['Что делаем сегодня', 'Бүгүн эмне кылабыз', 'What we do today'], s5: ['PM2.5 в 30 раз тоньше волоса', 'PM2.5 чачтан 30 эсе ичке', 'PM2.5 is 30 times thinner than a hair'], s5p: ['Такие частицы проходят глубоко в лёгкие. ВОЗ советует не больше 15 мкг/м³ в среднем за сутки.', 'Мындай бөлүкчөлөр өпкөгө терең өтөт. ДССУ суткасына орточо 15 мкг/м³ ашпоону кеңеш кылат.', 'Particles this small go deep into the lungs. WHO advises no more than 15 µg/m³ on average over a day.'], s6: ['Обсудите в классе', 'Класста талкуулаңыз', 'Discuss in class'], s6p: ['Почему в соседних районах разные числа? Что может изменить наша школа?', 'Эмне үчүн кошуна райондордо сандар ар башка? Биздин мектеп эмнени өзгөртө алат?', 'Why do neighbouring districts have different numbers? What can our school change?'],
+  rT: ['Отчёт о воздухе', 'Аба жөнүндө отчёт', 'Air report'], rD: ['Составлен', 'Түзүлдү', 'Prepared'], now: ['Сейчас, мкг/м³', 'Азыр, мкг/м³', 'Now, µg/m³'], who: ['От ориентира ВОЗ', 'ДССУнун чегинен', 'Of WHO guideline'], d1: ['Среднее за 24 ч', '24 сааттын орточосу', '24 h average'], d7: ['Среднее за 7 дней', '7 күндүн орточосу', '7-day average'], n: ['Датчиков', 'Датчик', 'Sensors'], chart: ['PM2.5 за последние 72 часа, мкг/м³', 'Акыркы 72 сааттагы PM2.5, мкг/м³', 'PM2.5 over the last 72 hours, µg/m³'], rec: ['Рекомендации на момент замера', 'Өлчөө учурундагы кеңештер', 'Advice at the time of the reading'], met: ['Как посчитано: число района — медиана датчиков внутри него. Процент — концентрация, делённая на 15 мкг/м³, суточный ориентир ВОЗ. Датчики ориентировочные и не входят в официальную отчётность.', 'Кантип эсептелди: райондун саны — анын ичиндеги датчиктердин медианасы. Пайыз — концентрациянын 15 мкг/м³, ДССУнун суткалык чегине бөлүнгөнү. Датчиктер болжолдуу жана расмий отчётко кирбейт.', 'Method: a district’s number is the median of its sensors. The percentage is the concentration divided by 15 µg/m³, the WHO daily guideline. The sensors are indicative and not part of official reporting.'],
+} as const;
 
 export default function SchoolReport() {
-  const { s, L, u, name, hm, num } = useT(), [note, setNote] = useState(''), r = liveReading(s, s.sel), ok = !!r?.fresh, b = r ? band(r.pm) : 0;
-  const msg = ok ? L.msg(s.school.trim(), L.district(name(s.sel)), num(r.pm), percent(r.pm), L.adviceHead[b], L.pe[b], L.win[b], hm(r.time!)) : L.msgNo;
-  const copy = async () => { try { await navigator.clipboard.writeText(msg); setNote(L.copied); } catch { setNote(L.copyBad); } setTimeout(() => setNote(''), 4000); };
+  const { s, L, u, name, hm, num, stamp } = useT(), t = tx(X, s.lang), [note, setNote] = useState(''), [wnote, setW] = useState(''), r = liveReading(s, s.sel), ok = !!r?.fresh, b = r ? band(r.pm) : 0;
+  const msg = ok ? L.msg(s.school.trim(), L.district(name(s.sel)), num(r.pm), percent(r.pm), L.adviceHead[b], L.pe[b], L.win[b], hm(r.time!)) : L.msgNo, code = `<iframe src="https://smogbishkek.info/widget/?d=${s.sel}&lang=${s.lang}" width="340" height="170" style="border:0;border-radius:14px" title="${u.brand}"></iframe>`;
+  const copy = async (text: string, say: (v: string) => void) => { try { await navigator.clipboard.writeText(text); say(L.copied); } catch { say(L.copyBad); } setTimeout(() => say(''), 4000); };
+  const rows = rowsOf(s.history), end = (rows.at(-1)?.t ?? 0) + HOUR, avg = (id: DistrictId, d: number) => sum(rows, q => q.v[id], end - d * DAY, end), last = rows.filter(q => q.t >= end - 72 * HOUR), top = Math.max(30, ...last.flatMap(q => IDS.map(id => q.v[id] ?? 0))) * 1.05, px = (q: number) => 34 + (q - (end - 72 * HOUR)) / (71 * HOUR) * 640, py = (v: number) => 170 - v / top * 155;
+  const path = (id: DistrictId) => { let d = '', on = false; for (const q of last) { const v = q.v[id]; if (v === null) { on = false; continue; } d += `${on ? 'L' : 'M'}${px(q.t).toFixed(1)} ${py(v).toFixed(1)}`; on = true; } return d; };
+  // Слайды
+  const deck = useRef<HTMLDialogElement>(null), [n, setN] = useState(0), slides = [
+    <div className="slide" key="1"><h2>{t.s1}</h2><p>{s.school.trim() || u.brand}{ok && `, ${stamp(r.time!)}`}</p></div>,
+    <div className="slide" key="2" style={tone(css(r))}><p>{L.district(name(s.sel))}</p><p className="huge">{ok ? `${percent(r.pm)}%` : '–'}</p><p>{ok ? `${L.of}. ${L.st[b]}` : L.msgNo}</p></div>,
+    <div className="slide" key="3"><h2>{t.s3}</h2><div className="four">{IDS.map(id => { const q = liveReading(s, id); return <div key={id} style={tone(css(q))}><b>{q?.fresh ? num(Math.round(q.pm)) : '–'}</b><span>{name(id)}</span></div>; })}</div><p>PM2.5, {L.unit}</p></div>,
+    <div className="slide" key="4" style={tone(css(r))}><h2>{t.s4}</h2><p>{ok ? `${L.adviceHead[b]}. ${L.pe[b]} ${L.win[b]}` : L.adviceNone}</p></div>,
+    <div className="slide" key="5"><h2>{t.s5}</h2><p>{t.s5p}</p></div>, <div className="slide" key="6"><h2>{t.s6}</h2><p>{t.s6p}</p></div>];
+  useEffect(() => { const e = deck.current; if (!e) return; const f = (k: KeyboardEvent) => { if (!e.open) return; if (['ArrowRight', ' ', 'PageDown'].includes(k.key)) { k.preventDefault(); setN(v => Math.min(5, v + 1)); } if (['ArrowLeft', 'PageUp'].includes(k.key)) { k.preventDefault(); setN(v => Math.max(0, v - 1)); } }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
+  const open = () => { setN(0); deck.current?.showModal(); deck.current?.requestFullscreen?.().catch(() => { /* iPhone не даёт полный экран, слайды всё равно на весь экран браузера */ }); }, shut = () => { if (document.fullscreenElement) void document.exitFullscreen(); deck.current?.close(); };
   return (
-    <section id="school"><div className="wrap"><div className="sch">
-      <div><h1 className="h">{u.sH}</h1><p>{u.sP}</p>
-        <label><span>{u.sN}</span><input value={s.school} onChange={e => set({ school: e.target.value })} autoComplete="off" maxLength={80} placeholder={u.schoolPh} /></label>
-        <label><span>{u.fD}</span><select value={s.sel} onChange={e => set({ sel: e.target.value as DistrictId })}>{IDS.map(id => <option key={id} value={id}>{name(id)}</option>)}</select></label>
-        <p className="fine">{u.sAuto} <Out href={BOT}>@smogbishkek11_bot</Out></p></div>
-      <div className="bub"><pre>{s.ready ? msg : '…'}</pre>{ok && <button className="cta" type="button" onClick={copy}>{L.copy}</button>}<span id="sOk" role="status">{note}</span></div>
-    </div></div></section>
+    <section id="school"><div className="wrap">
+      <h1 className="h">{u.sH}</h1><p className="lead">{u.sP}</p>
+      <div className="sch"><div>
+        <label className="field"><span>{u.sN}</span><input value={s.school} onChange={e => set({ school: e.target.value })} autoComplete="off" maxLength={80} placeholder={u.schoolPh} /></label>
+        <label className="field"><span>{u.fD}</span><select value={s.sel} onChange={e => set({ sel: e.target.value as DistrictId })}>{IDS.map(id => <option key={id} value={id}>{name(id)}</option>)}</select></label>
+        <p className="fine">{u.sAuto} <Out href={BOT}>@smogbishkek11_bot</Out></p>
+        <div className="ctas"><button type="button" className="cta sm" onClick={open}>{t.deck}</button><button type="button" className="cta sm ghost" onClick={() => print()}>{t.pdf}</button></div><p className="fine">{t.pdfP}</p></div>
+        <div className="bub"><pre>{s.ready ? msg : '…'}</pre>{ok && <button className="cta sm" type="button" onClick={() => copy(msg, setNote)}>{L.copy}</button>}<span role="status" style={{ marginLeft: 14 }}>{note}</span></div></div>
+      <div className="sec"><h2>{t.mat}</h2><ul className="index" style={{ marginTop: 26 }}>{([['/lab/#experiment', t.m1, t.m1p], ['/lab/', t.m2, t.m2p], ['/history/', t.m3, t.m3p]] as const).map(([h, a, c]) => <li key={h}><Link href={h}><strong>{a}</strong><span>{c}</span><em>→</em></Link></li>)}</ul></div>
+      <Quiz />
+      <div className="sec"><h2>{t.wH}</h2><p>{t.wP}</p><div className="cols" style={{ marginTop: 24, alignItems: 'center' }}><div style={{ maxWidth: 340, height: 170, borderRadius: 14, overflow: 'hidden', border: '1px solid var(--line)' }}><iframe key={s.sel + s.lang} src={`/widget/?d=${s.sel}&lang=${s.lang}`} title={u.brand} width="340" height="170" style={{ border: 0 }} loading="lazy" /></div><div><code style={{ display: 'block', fontSize: 14, lineHeight: 1.6, overflowWrap: 'anywhere', color: 'var(--sub)', marginBottom: 16 }}>{code}</code><button type="button" className="cta sm" onClick={() => copy(code, setW)}>{t.wC}</button><span role="status" style={{ marginLeft: 14 }}>{wnote}</span></div></div></div>
+      <dialog id="deck" ref={deck} aria-label={t.deck} onClose={() => setN(0)}>{slides[n]}<div className="dnav"><button type="button" className="chip" disabled={!n} onClick={() => setN(n - 1)}>{t.prev}</button><button type="button" className="chip" disabled={n === 5} onClick={() => setN(n + 1)}>{t.next}</button><span>{n + 1} / 6</span><button type="button" className="chip" onClick={shut}>{t.close}</button></div></dialog>
+      <article id="report"><h1>{t.rT}</h1><p>{s.school.trim() && <><strong>{s.school.trim()}</strong>. </>}{L.district(name(s.sel))}. {t.rD}: {stamp(s.now || 0, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+        <h2>PM2.5</h2><table><thead><tr><th>{u.district}</th><th className="n">{t.now}</th><th className="n">{t.who}</th><th className="n">{t.d1}</th><th className="n">{t.d7}</th><th className="n">{t.n}</th></tr></thead><tbody>{IDS.map(id => { const q = liveReading(s, id), a = avg(id, 1), c = avg(id, 7); return <tr key={id}><td>{id === s.sel ? <strong>{name(id)}</strong> : name(id)}</td><td className="n">{q?.fresh ? num(q.pm) : '–'}</td><td className="n">{q?.fresh ? `${percent(q.pm)}%` : '–'}</td><td className="n">{a ? num(a.mean) : '–'}</td><td className="n">{c ? num(c.mean) : '–'}</td><td className="n">{q?.fresh ? q.live!.n : 0}</td></tr>; })}</tbody></table>
+        <h2>{t.chart}</h2><svg viewBox="0 0 700 196" width="100%">{[0, .5, 1].map(k => <g key={k}><line x1="34" x2="674" y1={py(top / 1.05 * k)} y2={py(top / 1.05 * k)} stroke="#ccc" /><text x="28" y={py(top / 1.05 * k) + 4} textAnchor="end" fontSize="10">{Math.round(top / 1.05 * k)}</text></g>)}{[0, 24, 48, 71].map(h => <text key={h} x={px(end - (72 - h) * HOUR)} y="186" fontSize="10" textAnchor={h ? h === 71 ? 'end' : 'middle' : 'start'}>{stamp(end - (72 - h) * HOUR)}</text>)}{IDS.map(id => <path key={id} d={path(id)} fill="none" stroke={LINES[id]} strokeWidth={id === s.sel ? 2.6 : 1.3} />)}</svg><p>{IDS.map(id => <span key={id} style={{ marginRight: 18 }}><span style={{ color: LINES[id] }}>■</span> {name(id)}</span>)}</p>
+        <h2>{t.rec}</h2>{ok ? <p><strong>{L.adviceHead[b]}.</strong> {u.aWalk}: {L.walk[b]} {u.aPe}: {L.pe[b]} {u.aWin}: {L.win[b]}</p> : <p>{L.adviceNone}.</p>}
+        <p className="fine" style={{ marginTop: '12pt' }}>{t.met} {u.pSrc}: {L.src0}, {HYDRO}. {u.med.split('. ')[0]}. smogbishkek.info</p></article>
+    </div></section>
   );
 }

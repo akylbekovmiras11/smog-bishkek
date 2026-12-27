@@ -1,7 +1,8 @@
 // Единый слой данных: карта, шкала, совет, график, школы и источники читают показатели только отсюда.
 import { useSyncExternalStore } from 'react';
 import { districtReading, FRESH_HOURS, hours, IDS, LANGS } from './air';
-import type { DistrictId, History, Lang, Live, Own, Period, Reading, RGB, Status } from './types';
+import { at as rowAt } from './stats';
+import type { Daily, DistrictId, History, Lang, Live, Own, Period, Reading, RGB, Status, Weather } from './types';
 
 export * from './air';
 export const PDK = 35;            // мкг/м³, норма, с которой сравнивает Гидромет
@@ -28,18 +29,20 @@ export const SOURCES = [
 
 /** То, что запоминается в браузере посетителя. */
 export interface Prefs { mode: string; sel: DistrictId; lang: Lang; fx: boolean; own: Partial<Record<DistrictId, Own>>; school: string; range: number; off: DistrictId[] }
-export interface State extends Prefs { ready: boolean; live: Live | null; history: History | null; now: number }
+export interface State extends Prefs { ready: boolean; live: Live | null; history: History | null; daily: Daily | null; weather: Weather | null; at: number; now: number }
 
 const KEY = 'smog-bishkek-v3', PREFS = ['mode', 'sel', 'lang', 'fx', 'own', 'school', 'range', 'off'] as const;
-const initial: State = { mode: 'live', sel: 'sve', lang: 'ru', fx: true, own: {}, school: '', range: 24, off: [], ready: false, live: null, history: null, now: 0 };
+const initial: State = { mode: 'live', sel: 'sve', lang: 'ru', fx: true, own: {}, school: '', range: 24, off: [], ready: false, live: null, history: null, daily: null, weather: null, at: 0, now: 0 };
 let state = initial;
 const subs = new Set<() => void>();
 const emit = (patch: Partial<State>) => { state = { ...state, ...patch, now: Date.now() }; subs.forEach(f => f()); };
 
 export function set(patch: Partial<Prefs>) {
   emit(patch);
-  try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PREFS.map(k => [k, state[k]])))); } catch { /* приватный режим */ }
+  try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(PREFS.map(k => [k, k === 'mode' && state.mode === 'hist' ? 'live' : state[k]])))); } catch { /* приватный режим */ }
 }
+/** Машина времени: at — час архива, null возвращает к текущим показаниям. */
+export const goTo = (at: number | null) => at === null ? emit({ mode: 'live' }) : emit({ mode: 'hist', at });
 export const useSmog = () => useSyncExternalStore(f => { subs.add(f); return () => { subs.delete(f); }; }, () => state, () => initial);
 
 async function pull<T>(urls: string[]): Promise<T | null> {
@@ -47,12 +50,13 @@ async function pull<T>(urls: string[]): Promise<T | null> {
   return null;
 }
 export async function refresh() {
-  const [live, history] = await Promise.all([pull<Live>([...(process.env.NEXT_PUBLIC_PAGES ? [] : [`${BASE}/api/live/`]), FEED + 'live.json', `${BASE}/data/live.json`]), pull<History>([FEED + 'history.json', `${BASE}/data/history.json`])]);
+  const file = <T,>(n: string) => pull<T>([FEED + n, `${BASE}/data/${n}`]);
+  const [live, history, daily, weather] = await Promise.all([pull<Live>([...(process.env.NEXT_PUBLIC_PAGES ? [] : [`${BASE}/api/live/`]), FEED + 'live.json', `${BASE}/data/live.json`]), file<History>('history.json'), file<Daily>('daily.json'), file<Weather>('weather.json')]);
   if (live?.districts && history?.rows) {   // дописываем текущий час, если сборщик его ещё не сохранил
     const t = new Date(Math.round(new Date(live.sensors[0].time).getTime() / 36e5) * 36e5).toISOString();
     if (t > (history.rows.at(-1)?.[0] ?? '')) history.rows.push([t, ...history.ids.map(id => live.districts[id]?.pm ?? null)]);
   }
-  emit({ ready: true, ...(live?.districts && (!state.live || live.fetched >= state.live.fetched) ? { live } : {}), ...(history?.rows ? { history } : {}) });
+  emit({ ready: true, ...(live?.districts && (!state.live || live.fetched >= state.live.fetched) ? { live } : {}), ...(history?.rows ? { history } : {}), ...(daily?.rows ? { daily } : {}), ...(weather?.rows ? { weather } : {}) });
 }
 let started = false;
 export function start() {
@@ -72,6 +76,7 @@ export function start() {
 export const liveReading = (s: State, id: DistrictId) => districtReading(s.live, id, s.now);
 export function reading(s: State, id: DistrictId): Reading | null {
   if (s.mode === 'live') return liveReading(s, id);
+  if (s.mode === 'hist') { const v = rowAt(s.history, s.at)?.v[id] ?? null; return v === null ? null : { pm: v, kind: 'DELAYED', fresh: false, time: new Date(s.at).toISOString(), hist: true }; }
   const period = PERIODS[s.mode];
   if (period) return { pm: Math.round(period.x[id] * PDK * 10) / 10, kind: 'DELAYED', fresh: false, time: null, period };
   const o = s.own[id]; if (!o) return null;
@@ -89,7 +94,7 @@ export function feed(s: State): { sensors: Live['sensors']; status: Status } {
   return { sensors: h <= FRESH_HOURS ? l : [], status: h <= 1.75 ? 'LIVE' : l.length ? 'DELAYED' : 'OFFLINE' };
 }
 
-const RAMP: [number, RGB][] = [[0, [101, 201, 154]], [15, [101, 201, 154]], [35, [226, 196, 96]], [55, [255, 155, 66]], [100, [255, 69, 69]], [250, [232, 44, 62]], [420, [236, 52, 104]]];
+const RAMP: [number, RGB][] = [[0, [82, 199, 140]], [15, [82, 199, 140]], [35, [241, 199, 91]], [55, [241, 139, 69]], [100, [233, 86, 86]], [250, [229, 74, 78]], [450, [210, 68, 108]]];
 export const GRAY = 'rgb(150,160,172)';
 export function color(pm: number | null): RGB {
   if (pm === null) return [96, 108, 122];
