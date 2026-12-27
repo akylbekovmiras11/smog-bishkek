@@ -115,3 +115,8 @@ h1.h{text-transform:none;max-width:none;text-shadow:none;letter-spacing:-.025em}
 main>section:first-child:not(#stage) .wrap{padding-top:clamp(136px,11vw,150px);min-height:70vh}#nav [aria-current]{color:#fff;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:7px}
 #school{min-height:88vh}.lead{font-size:clamp(19px,2vw,24px);line-height:1.5;max-width:44ch;margin:28px 0 72px;color:#d2d9e0}.abs{display:grid;grid-template-columns:repeat(3,1fr);gap:32px 48px;padding-top:32px;border-top:1px solid var(--line);margin-bottom:48px}.abs p{margin-top:10px;color:#c3cbd4}
 @media(max-width:860px){.abs{grid-template-columns:1fr}.lead{margin-bottom:44px}}
+
+/* Telegram-бот */
+#bot{background:var(--bg2)}.botw{display:grid;grid-template-columns:1fr auto;gap:40px 8vw;align-items:center}.botp{margin:18px 0 22px;color:#c3cbd4;max-width:56ch;font-size:19px}#bot ul{margin:0 0 30px;padding:0;list-style:none;display:grid;gap:8px}#bot li{padding-left:22px;position:relative;color:#d2d9e0}#bot li::before{content:'';position:absolute;left:0;top:.68em;width:10px;height:2px;background:#55d6e8}
+.cta .plane{fill:currentColor;stroke:none;width:22px}.qr{display:grid;justify-items:center;gap:6px;text-decoration:none;font-size:14px;color:#a3adb8}.qr svg{width:208px;border-radius:10px;margin-bottom:8px}.qr b{color:var(--ink)}
+@media(max-width:860px){.botw{grid-template-columns:1fr}.qr{display:none}}

@@ -6,6 +6,7 @@ import type { DistrictId, History, Lang, Live, Own, Period, Reading, RGB, Status
 export * from './air';
 export const PDK = 35;            // мкг/м³, норма, с которой сравнивает Гидромет
 export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+export const BOT = 'https://t.me/smogbishkek11_bot';
 export const HYDRO = 'https://www.meteo.kg/air-quality';
 // Показания и историю собирает GitHub Actions в ветку smog-data. Если сайт запущен с сервером, свежие числа берутся из /api/live.
 // Последняя страховка — копия в public/data.
