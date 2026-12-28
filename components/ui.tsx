@@ -8,7 +8,7 @@ import type { DistrictId } from '@/lib/types';
 
 export function useT() { const s = useSmog(); return { s, L: S[s.lang], u: UI[s.lang], name: (id: DistrictId) => NAMES[s.lang][id], ...fmt(s.lang) }; }
 export const tone = (c: string) => ({ '--c': c }) as CSSProperties;
-export const Out = ({ href, children, ...p }: { href: string; children: ReactNode; className?: string }) => <a href={href} target="_blank" rel="noopener" {...p}>{children}</a>;
+export const Out = ({ href, children, ...p }: { href: string; children: ReactNode; className?: string }) => <a href={href} target="_blank" rel="noopener noreferrer" {...p}>{children}</a>;
 
 export function Districts({ className, onPick }: { className: string; onPick?: (id: DistrictId) => void }) {
   const { s, u, name } = useT();

@@ -25,8 +25,9 @@ export async function collect(geo: Geo, attempts = 1): Promise<Live> {
   if (!Array.isArray(raw)) throw new Error('Гидромет вернул не список датчиков');
   const sensors: Sensor[] = [];
   for (const s of raw) {
+    if (!Number.isInteger(s?.id) || typeof s.name !== 'string' || typeof s.measurementDate !== 'string') continue;   // одна испорченная строка не должна ломать весь список
     const d = district(geo, +s.long, +s.lat), pm = value(s.pm25), pm10 = value(s.pm10), t = time(s.measurementDate);
-    if (d && pm !== null && now - t < MAX_AGE_H * HOUR && t - now < HOUR) sensors.push({ id: s.id, name: s.name.replace(/\s+/g, ' ').trim(), lat: +s.lat, lon: +s.long, d, pm: r1(pm), pm10: pm10 && r1(pm10), time: new Date(t).toISOString() });
+    if (d && pm !== null && now - t < MAX_AGE_H * HOUR && t - now < HOUR) sensors.push({ id: s.id, name: s.name.replace(/[\s\p{Cc}]+/gu, ' ').trim().slice(0, 120), lat: +s.lat, lon: +s.long, d, pm: r1(pm), pm10: pm10 && r1(pm10), time: new Date(t).toISOString() });
   }
   if (!sensors.length) throw new Error('Нет свежих показаний');
   const districts: Live['districts'] = {};

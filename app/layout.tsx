@@ -12,7 +12,7 @@ const mono = IBM_Plex_Mono({ subsets: ['latin', 'cyrillic', 'cyrillic-ext'], wei
 const HTTPS = "if(location.protocol==='http:'&&location.hostname.endsWith('smogbishkek.info'))location.replace('https:'+location.href.slice(5))";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL ?? 'smog-bishkek.vercel.app'}`),
+  metadataBase: new URL(process.env.SITE_URL ?? 'https://smogbishkek.info'),
   title: { default: 'Смог Бишкека', template: '%s · Смог Бишкека' },
   description: 'Живая 3D-карта смога в четырёх районах Бишкека: PM2.5 с датчиков Кыргызгидромета, архив по часам, анализ, Air Lab и совет, что делать сегодня.',
   twitter: { card: 'summary_large_image', images: ['/og.jpg'] },

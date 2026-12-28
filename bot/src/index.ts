@@ -7,7 +7,7 @@ import { NAMES, S, UI } from '../../lib/i18n';
 import type { DistrictId, Geo, Lang, Live, Reading } from '../../lib/types';
 import { T } from './texts';
 
-interface Env { DB: D1Database; BOT_TOKEN?: string }
+interface Env { DB: D1Database; ORIGIN: string; BOT_TOKEN?: string }
 interface Chat { chat: number; grp: number; lang: Lang; d: DistrictId | null; morning: number | null; alerts: number; level: number; alerted: number; sent: string; school: string }
 interface Msg { message_id: number; text?: string; chat: { id: number; type: string }; from?: { id: number }; sender_chat?: { id: number }; migrate_to_chat_id?: number }
 interface Update { message?: Msg; callback_query?: { id: string; data?: string; from: { id: number }; message?: Msg }; my_chat_member?: { chat: { id: number; type: string }; old_chat_member: { status: string }; new_chat_member: { status: string } } }
@@ -17,6 +17,7 @@ const VERSION = '1';              // увеличьте, если поменял
 const FEED = 'https://raw.githubusercontent.com/akylbekovmiras11/smog-bishkek/smog-data/live.json';
 const BATCH = 35;                 // бесплатный тариф: до 50 внешних запросов за один запуск
 const TIMES = [390, 420, 450, 480, 540], QUIET = [7 * 60, 22 * 60], LATE = 180, COOLDOWN = 3 * 36e5;
+const FLOOD = 30;                 // сообщений в минуту от одного человека, остальные бот пропускает
 const LANG: Record<Lang, string> = { ru: 'Русский', ky: 'Кыргызча', en: 'English' };
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -24,6 +25,15 @@ const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${S
 /** Дата и минуты с полуночи в Бишкеке (UTC+6, без перехода на летнее время). */
 const local = (now: number) => { const d = new Date(now + 6 * 36e5); return { day: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
 const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+/** Сравнение, время которого не зависит от того, сколько символов совпало. */
+const same = async (a: string, b: string) => { const h = (s: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return crypto.subtle.timingSafeEqual(await h(a), await h(b)); };
+const seen = new Map<number, { t: number; n: number }>();
+const flood = (u: Update, now: number) => {
+  const id = u.message?.from?.id ?? u.callback_query?.from.id ?? u.message?.chat.id; if (id === undefined) return false;
+  if (seen.size > 5000) seen.clear();
+  const x = seen.get(id); if (!x || now - x.t > 6e4) { seen.set(id, { t: now, n: 1 }); return false; }
+  return ++x.n > FLOOD;
+};
 
 // ── Telegram ──
 interface Answer<R = unknown> { ok: boolean; error_code?: number; description?: string; result?: R; parameters?: { migrate_to_chat_id?: number } }
@@ -215,8 +225,9 @@ async function tick(env: Env, now: number) {
   }
 }
 
-// ── Подключение к Telegram: первый раз — когда вы открываете адрес бота в браузере, дальше само ──
-async function connect(env: Env, origin: string): Promise<string | null> {
+// ── Подключение к Telegram: само, раз в минуту проверяется в scheduled. Посетитель страницы ничего поменять не может ──
+async function connect(env: Env): Promise<string | null> {
+  const origin = env.ORIGIN;
   const key = await sha(`${env.BOT_TOKEN}|${origin}|${VERSION}`), old = await kv<{ key: string; name: string }>(env, 'setup'); if (old?.key === key) return old.name;
   const me = await tg<{ username: string }>(env, 'getMe', {}); if (!me.ok) return null;
   const hook = await tg(env, 'setWebhook', { url: `${origin}/telegram`, secret_token: await sha(`hook|${env.BOT_TOKEN}`), allowed_updates: ['message', 'callback_query', 'my_chat_member'] }); if (!hook.ok) return null;
@@ -227,25 +238,27 @@ async function connect(env: Env, origin: string): Promise<string | null> {
   }
   await put(env, 'setup', { key, origin, name: me.result!.username }); return me.result!.username;
 }
-const page = (title: string, text: string, status = 200) => new Response(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>${title}</title><body style="font:18px/1.5 system-ui;background:#0b1017;color:#e8edf2;max-width:32em;margin:18vh auto;padding:0 20px"><h1>${title}</h1><p>${text}</p>`, { status, headers: { 'content-type': 'text/html; charset=utf-8' } });
+const SAFE = { 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'strict-transport-security': 'max-age=31536000' };
+const no = (status: number) => new Response('no', { status, headers: SAFE });
+let bot = '';   // имя бота в памяти, чтобы каждый посетитель не открывал базу
+const page = (title: string, text: string, status = 200) => new Response(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>${title}</title><body style="font:18px/1.5 system-ui;background:#0b1017;color:#e8edf2;max-width:32em;margin:18vh auto;padding:0 20px"><h1>${title}</h1><p>${text}</p>`, { status, headers: { ...SAFE, 'content-type': 'text/html; charset=utf-8', 'cache-control': status === 200 ? 'public, max-age=300' : 'no-store' } });
 
 export default {
   async fetch(req, env, ctx): Promise<Response> {
-    const url = new URL(req.url);
+    const url = new URL(req.url); if (url.origin !== env.ORIGIN) return no(404);
     if (url.pathname === '/telegram' && req.method === 'POST') {
-      if (!env.BOT_TOKEN || req.headers.get('x-telegram-bot-api-secret-token') !== await sha(`hook|${env.BOT_TOKEN}`)) return new Response('no', { status: 403 });
-      const u = await req.json() as Update, now = Date.now();
+      if (!env.BOT_TOKEN || !await same(req.headers.get('x-telegram-bot-api-secret-token') ?? '', await sha(`hook|${env.BOT_TOKEN}`))) return no(403);
+      const u = await req.json() as Update, now = Date.now(); if (flood(u, now)) return new Response('ok');
       ctx.waitUntil((async () => { try { await init(env); if (u.message) await onMessage(env, u.message, now); else if (u.callback_query) await onButton(env, u.callback_query, now); else if (u.my_chat_member) await onMember(env, u.my_chat_member); } catch (e) { console.error(e); } })());
       return new Response('ok');   // отвечаем сразу, иначе Telegram пришлёт то же сообщение ещё раз
     }
-    if (url.pathname !== '/') return new Response('Not found', { status: 404 });
+    if (url.pathname !== '/' || (req.method !== 'GET' && req.method !== 'HEAD')) return no(404);
     if (!env.BOT_TOKEN) return page('Остался один шаг', 'Добавьте в Cloudflare секрет BOT_TOKEN и обновите эту страницу.', 503);
-    await init(env); const name = await connect(env, url.origin);
-    return name ? page('Бот работает', `Откройте <a style="color:#ff8a7a" href="https://t.me/${name}">@${name}</a> и нажмите «Старт».`) : page('Telegram не принял токен', 'Проверьте секрет BOT_TOKEN: скопируйте его из BotFather целиком, без пробелов, и обновите эту страницу.', 502);
+    if (!bot) { await init(env); bot = (await kv<{ name: string }>(env, 'setup'))?.name ?? ''; }
+    return bot ? page('Бот работает', `Откройте <a style="color:#ff8a7a" href="https://t.me/${bot}">@${bot}</a> и нажмите «Старт».`) : page('Подключаюсь к Telegram', 'Обновите страницу через минуту. Если не получилось, проверьте секрет BOT_TOKEN: скопируйте его из BotFather целиком, без пробелов.', 503);
   },
   async scheduled(e, env) {
     if (!env.BOT_TOKEN) return;
-    await init(env); const s = await kv<{ origin: string }>(env, 'setup'); if (!s) return;
-    await connect(env, s.origin); await tick(env, e.scheduledTime);
+    await init(env); if (await connect(env)) await tick(env, e.scheduledTime);
   }
 } satisfies ExportedHandler<Env>;

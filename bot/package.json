@@ -10,7 +10,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4",
-    "miniflare": "^4",
+    "miniflare": "^5.20261217.1",
     "typescript": "^5.9.3",
     "wrangler": "^4.177.0"
   }

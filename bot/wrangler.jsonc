@@ -5,7 +5,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-08-01",
   "workers_dev": true,
-  "observability": { "enabled": true },
+  "preview_urls": false,   // у бота один адрес, тестовых копий в интернете нет
+  "vars": { "ORIGIN": "https://smog-bishkek-bot.akylbekovmiras2.workers.dev" },
+  // Журнал запросов выключен: в нём был бы виден секретный заголовок Telegram.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
   "triggers": { "crons": ["* * * * *"] },
   // Базу Cloudflare создаёт сам при первой публикации, таблицы создаёт бот.
   "d1_databases": [{ "binding": "DB", "database_name": "smog-bishkek-bot" }]

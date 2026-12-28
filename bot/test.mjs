@@ -1,13 +1,13 @@
 // Проверка бота без настоящего Telegram: node test.mjs (после сборки, см. npm test). Числа здесь придуманы для проверки.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { Miniflare, Response } from 'miniflare';
+import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 
 const TOKEN = '1:TEST', ORIGIN = 'https://bot.test', HOUR = 36e5;
 let calls = [], admin = true, fail = null, meteo = null, feed = null;
 const dist = import.meta.dirname + '/dist/', main = readdirSync(dist).find(f => f.endsWith('.js'));
-const mf = new Miniflare({
-  modules: true, scriptPath: dist + main, compatibilityDate: '2026-08-01', bindings: { BOT_TOKEN: TOKEN }, d1Databases: ['DB'],
+const mf = new Miniflare(convertV4MiniflareOptions({
+  modules: true, scriptPath: dist + main, compatibilityDate: '2026-08-01', bindings: { BOT_TOKEN: TOKEN, ORIGIN }, d1Databases: ['DB'],
   async outboundService(req) {
     const u = new URL(req.url);
     if (u.host === 'www.meteo.kg') return meteo ? Response.json(meteo) : new Response('нет', { status: 500 });
@@ -18,12 +18,13 @@ const mf = new Miniflare({
     if (method === 'sendMessage' && fail?.[body.chat_id]) return Response.json({ ok: false, ...fail[body.chat_id] });
     return Response.json({ ok: true, result: {} });
   }
-});
+}));
 const db = await mf.getD1Database('DB'), secret = async () => calls.find(c => c.method === 'setWebhook').secret_token; let key;
 const wait = async () => { let n = -1; while (n !== calls.length) { n = calls.length; await new Promise(r => setTimeout(r, 120)); } const c = calls; calls = []; return c; };
 const hook = async u => { const r = await mf.dispatchFetch(ORIGIN + '/telegram', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': key }, body: JSON.stringify(u) }); assert.equal(r.status, 200); return wait(); };
-const say = (id, text, type = 'private') => hook({ message: { message_id: 1, text, chat: { id, type }, from: { id: 7 } } });
-const tap = (id, data, type = 'private') => hook({ callback_query: { id: 'q', data, from: { id: 7 }, message: { message_id: 5, chat: { id, type } } } });
+let who = 1e6;   // каждый раз другой человек, чтобы проверки не упирались в защиту от спама
+const say = (id, text, type = 'private', from = who++) => hook({ message: { message_id: 1, text, chat: { id, type }, from: { id: from } } });
+const tap = (id, data, type = 'private') => hook({ callback_query: { id: 'q', data, from: { id: who++ }, message: { message_id: 5, chat: { id, type } } } });
 const row = id => db.prepare('SELECT * FROM chats WHERE chat = ?').bind(id).first();
 const texts = c => c.filter(x => x.text && x.method !== 'answerCallbackQuery').map(x => x.text);
 const cron = async t => { const w = await mf.getWorker(); await w.scheduled({ scheduledTime: new Date(t), cron: '* * * * *' }); return wait(); };
@@ -32,11 +33,16 @@ const step = s => console.log('✓', s);
 
 // 1. Подключение
 assert.equal((await mf.dispatchFetch(ORIGIN + '/telegram', { method: 'POST', body: '{}' })).status, 403);
-assert.match(await (await mf.dispatchFetch(ORIGIN + '/')).text(), /@test_bot/); key = await secret();
+assert.equal((await mf.dispatchFetch(ORIGIN + '/')).status, 503); assert.equal((await wait()).length, 0);   // посетитель не может запустить подключение
+const W = await mf.getWorker(); await W.scheduled({ scheduledTime: new Date(), cron: '* * * * *' }); key = await secret(); assert.equal(calls.find(c => c.method === 'setWebhook').url, ORIGIN + '/telegram');
+const home = await mf.dispatchFetch(ORIGIN + '/'); assert.match(await home.text(), /@test_bot/); assert.match(home.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+for (const bad of ['', 'x', key.slice(0, -1), key + 'a']) assert.equal((await mf.dispatchFetch(ORIGIN + '/telegram', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': bad }, body: '{}' })).status, 403);
+for (const o of ['https://evil.test', 'http://bot.test', 'https://abc-bot.test']) assert.equal((await mf.dispatchFetch(o + '/')).status, 404);
 const setup = await wait(); assert.equal(setup.filter(c => c.method === 'setMyCommands').length, 3);
 for (const c of setup) { if (c.description) assert.ok(c.description.length <= 512); if (c.short_description) assert.ok(c.short_description.length <= 120, c.short_description); }
 await (await mf.dispatchFetch(ORIGIN + '/')).text(); assert.equal((await wait()).length, 0); step('подключение, чужой запрос отклонён, повторно Telegram не дёргаем');
 
+await db.exec("DELETE FROM kv WHERE k = 'air'");   // первая проверка запомнила, что данных нет
 // 2. Первый запуск и показания прямо с Гидромета
 const at = new Date(Date.now() + 6 * HOUR - 6e5).toISOString().slice(0, 16).replace('T', ' ');
 meteo = JSON.parse(readFileSync(import.meta.dirname + '/../public/data/live.json', 'utf8')).sensors.map(s => [s.lat, s.lon]).map(([lat, long], id) => ({ id, name: 'тест', lat, long, pm25: '60', pm10: '', measurementDate: at }));
@@ -74,4 +80,8 @@ fail = null; r = await cron(T(72 + 7.05)); assert.equal(r.length, 1); step('сб
 await db.batch(Array.from({ length: 80 }, (_, i) => db.prepare("INSERT INTO chats (chat, d, morning) VALUES (?, 'okt', 420)").bind(1000 + i)));
 const sizes = []; for (let i = 0; i < 4; i++) sizes.push((await cron(T(72 + 7.1) + i * 6e4)).length); assert.deepEqual(sizes, [35, 35, 10, 0]); step('80 подписчиков: порциями, никто не пропущен');
 await say(1, '/stop'); assert.equal(await row(1), null); assert.match(texts(await say(1, 'привет'))[0], /Выберите язык/); step('отписка удаляет данные');
+
+// 6. Безопасность
+let n = 0; for (let i = 0; i < 40; i++) n += (await say(500, '/now', 'private', 42)).length > 0; assert.equal(n, 30); step('спам: после 30 сообщений в минуту бот молчит');
+await say(-9, "/school '; DROP TABLE chats; --<b>", G); assert.ok(await row(1000)); meteo = [null, { id: 'x' }, { id: 1, name: null }, { id: 2, name: 'a', lat: 'NaN', long: {}, pm25: '1e9', measurementDate: 'нет' }]; feed = live(T(96 + 6.8), 60); assert.ok((await cron(T(96 + 7))).length > 0); step('вредный ввод и испорченные данные ничего не ломают');
 await mf.dispose(); console.log('Все проверки прошли');

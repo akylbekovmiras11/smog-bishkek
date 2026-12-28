@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 if [ -n "$DOMAIN" ]; then export BASE_PATH= SITE_URL="https://$DOMAIN"; else export BASE_PATH=/smog-bishkek; fi
 rm -rf .next out
 PAGES=1 npx next build
+node tools/csp.mjs out
 touch out/.nojekyll
 [ -z "$DOMAIN" ] || echo "$DOMAIN" > out/CNAME
 rm -rf out/.git && git -C out init -qb gh-pages && git -C out add -A && git -C out commit -qm "Сборка $(git rev-parse --short HEAD)"

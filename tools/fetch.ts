@@ -44,7 +44,7 @@ try {
     const wind = m.rawOb.match(/ (\d{3}|VRB)(\d{2,3})(?:G\d+)?(MPS|KT)/), q = m.rawOb.match(/ Q(\d{4})/), vis = / CAVOK/.test(m.rawOb) ? 10000 : Number(m.rawOb.match(/(?:MPS|KT|V\d{3}) (\d{4})(?= )/)?.[1] ?? NaN);
     if (m.temp === null || m.dewp === null || !wind || !q) continue;
     const e = (t: number) => Math.exp(17.625 * t / (243.04 + t)), ms = Number(wind[2]) * (wind[3] === 'KT' ? .5144 : 1), t = new Date(m.reportTime).toISOString();
-    wx.set(t, [t, m.temp, m.dewp, Math.min(100, Math.round(e(m.dewp) / e(m.temp) * 100)), wind[1] === 'VRB' || ms === 0 ? null : Number(wind[1]), r1(ms), isNaN(vis) ? null : vis === 9999 ? 10000 : vis, Number(q[1]), m.wxString ?? '']);
+    wx.set(t, [t, m.temp, m.dewp, Math.min(100, Math.round(e(m.dewp) / e(m.temp) * 100)), wind[1] === 'VRB' || ms === 0 ? null : Number(wind[1]), r1(ms), isNaN(vis) ? null : vis === 9999 ? 10000 : vis, Number(q[1]), String(m.wxString ?? '').slice(0, 40)]);
   }
 } catch (e) { console.warn('Погода:', (e as Error).message); }
 const weather: Weather = { station: 'UCFM', rows: [...wx.values()].filter(r => now - new Date(r[0]).getTime() < KEEP_W).sort((a, b) => a[0] < b[0] ? -1 : 1) };
